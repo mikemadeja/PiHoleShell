@@ -16,7 +16,7 @@ searching for "app_sudo" and setting webserver.api.app_sudo to true.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Element
 The array-type configuration setting to remove from, as a slash-separated path (e.g.
@@ -44,7 +44,6 @@ Remove-PiHoleConfigArrayItem -PiHoleServer "http://pihole.domain.com:8080" -Pass
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Element,

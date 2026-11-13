@@ -16,12 +16,19 @@ Describe 'Invoke-PiHoleApiRequest' {
         $script:Calls = [System.Collections.Generic.List[string]]::new()
         $script:LoginFails = $false
         $script:RequestFails = $false
+        $script:LoginPassword = $null
+
+        # Each test sets the environment variable itself, so a value from the machine running
+        # the tests can't leak in.
+        $script:SavedEnvPassword = $env:PIHOLESHELL_PASSWORD
+        $env:PIHOLESHELL_PASSWORD = $null
 
         Mock -CommandName Invoke-RestMethod -MockWith {
             $path = ([string]$Uri) -replace '^http://pihole\.local/api/', ''
             $script:Calls.Add("$Method $path sid=$($Headers.sid)")
 
             if ($path -eq 'auth' -and $Method -eq 'Post') {
+                $script:LoginPassword = ($Body | ConvertFrom-Json).password
                 if ($script:LoginFails) { throw 'Unauthorized' }
                 return @{ session = @{ sid = 'test-sid' } }
             }
@@ -31,6 +38,10 @@ Describe 'Invoke-PiHoleApiRequest' {
             if ($script:RequestFails) { throw 'Request failed' }
             return @{ version = 'v6' }
         }
+    }
+
+    AfterEach {
+        $env:PIHOLESHELL_PASSWORD = $script:SavedEnvPassword
     }
 
     It 'logs in, sends the request with that session, then logs out - in that order' {
@@ -74,5 +85,28 @@ Describe 'Invoke-PiHoleApiRequest' {
         Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
             $Form.file -eq 'x' -and -not $ContentType
         }
+    }
+
+    It 'logs in with $env:PIHOLESHELL_PASSWORD when -Password is left out' {
+        $env:PIHOLESHELL_PASSWORD = 'from-env'
+
+        $result = Invoke-PiHoleApiRequest -PiHoleServer $server -Endpoint 'info/version'
+
+        $result.version | Should -Be 'v6'
+        $script:LoginPassword | Should -Be 'from-env'
+    }
+
+    It 'prefers -Password over $env:PIHOLESHELL_PASSWORD' {
+        $env:PIHOLESHELL_PASSWORD = 'from-env'
+
+        Invoke-PiHoleApiRequest -PiHoleServer $server -Password 'pw' -Endpoint 'info/version' | Out-Null
+
+        $script:LoginPassword | Should -Be 'pw'
+    }
+
+    It 'errors without sending anything when there is no -Password and no environment variable' {
+        { Invoke-PiHoleApiRequest -PiHoleServer $server -Endpoint 'info/version' } | Should -Throw '*PIHOLESHELL_PASSWORD*'
+
+        $script:Calls | Should -BeNullOrEmpty
     }
 }

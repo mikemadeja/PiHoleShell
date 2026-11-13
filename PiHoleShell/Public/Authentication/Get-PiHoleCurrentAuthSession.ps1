@@ -11,7 +11,7 @@ such as the IP address and user agent.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole v6 server
+The API Password you generated from your PiHole v6 server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER IgnoreSsl
 Ignore SSL when interacting with the PiHole API
@@ -27,7 +27,6 @@ Get-PiHoleCurrentAuthSession -PiHoleServer "http://pihole.domain.com:8080" -Pass
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false

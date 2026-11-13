@@ -12,7 +12,7 @@ are allowed, and metrics from the embedded dnsmasq resolver.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation
@@ -28,7 +28,6 @@ Get-PiHoleInfoFtl -PiHoleServer "http://pihole.domain.com:8080" -Password "your-
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false

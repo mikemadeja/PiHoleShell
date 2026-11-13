@@ -12,7 +12,7 @@ periodic polling for new log lines easy without checking for duplicates.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER NextID
 Only return log lines added after this ID (returned as NextID on a previous call). Omit to
@@ -32,7 +32,6 @@ Get-PiHoleLogDnsmasq -PiHoleServer "http://pihole.domain.com:8080" -Password "yo
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Nullable[int]]$NextID,
         [bool]$IgnoreSsl = $false,

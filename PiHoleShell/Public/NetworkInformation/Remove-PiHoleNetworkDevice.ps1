@@ -11,7 +11,7 @@ hostnames. Use Get-PiHoleNetworkDevice to find the device's Id first.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER DeviceId
 The Id of the device to remove, as shown by Get-PiHoleNetworkDevice
@@ -30,7 +30,6 @@ Remove-PiHoleNetworkDevice -PiHoleServer "http://pihole.domain.com:8080" -Passwo
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [int]$DeviceId,

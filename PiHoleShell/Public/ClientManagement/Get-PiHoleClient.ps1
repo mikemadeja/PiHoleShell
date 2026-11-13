@@ -11,7 +11,7 @@ Omit -Client to get every configured client; specify it to get just that one.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Client
 A specific client to return - an IP address, IP subnet (CIDR), MAC address, hostname, or
@@ -34,7 +34,6 @@ Get-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "your-a
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [string]$Client,
         [bool]$IgnoreSsl = $false,

@@ -11,7 +11,7 @@ devices default to 10; use -MaxDevices to change that.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER MaxDevices
 Maximum number of devices to return. Defaults to 10
@@ -36,7 +36,6 @@ Get-PiHoleNetworkDevice -PiHoleServer "http://pihole.domain.com:8080" -Password 
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Nullable[int]]$MaxDevices,
         [Nullable[int]]$MaxAddresses,

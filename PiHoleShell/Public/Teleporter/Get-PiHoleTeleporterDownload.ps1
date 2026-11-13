@@ -12,7 +12,7 @@ option here - the downloaded file is the only output.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER FolderPath
 The folder to save the backup file into. Must already exist
@@ -31,7 +31,6 @@ Get-PiHoleTeleporterDownload -PiHoleServer "http://pihole.domain.com:8080" -Pass
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [System.IO.DirectoryInfo]$FolderPath,

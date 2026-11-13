@@ -11,7 +11,7 @@ a batch, so this sends a single-item batch containing just the domain you specif
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Domain
 The domain to remove
@@ -36,7 +36,6 @@ Remove-PiHoleDomain -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Domain,
