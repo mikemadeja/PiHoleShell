@@ -109,4 +109,46 @@ Describe 'Invoke-PiHoleApiRequest' {
 
         $script:Calls | Should -BeNullOrEmpty
     }
+
+    # On Windows, setting an environment variable to '' usually deletes it, so the empty case
+    # may really test an unset variable. It's still the value people would type.
+    It 'errors without sending anything when $env:PIHOLESHELL_PASSWORD is <Name>' -TestCases @(
+        @{ Name = 'empty'; Value = '' }
+        @{ Name = 'only spaces'; Value = '   ' }
+        @{ Name = 'only a tab and a newline'; Value = "`t`n" }
+    ) {
+        $env:PIHOLESHELL_PASSWORD = $Value
+
+        { Invoke-PiHoleApiRequest -PiHoleServer $server -Endpoint 'info/version' } | Should -Throw '*PIHOLESHELL_PASSWORD*'
+
+        $script:Calls | Should -BeNullOrEmpty
+    }
+
+    It 'errors without sending anything when -Password is <Name> and there is no environment variable' -TestCases @(
+        @{ Name = 'empty'; Value = '' }
+        @{ Name = 'only spaces'; Value = '   ' }
+    ) {
+        { Invoke-PiHoleApiRequest -PiHoleServer $server -Password $Value -Endpoint 'info/version' } | Should -Throw '*PIHOLESHELL_PASSWORD*'
+
+        $script:Calls | Should -BeNullOrEmpty
+    }
+
+    It 'falls back to $env:PIHOLESHELL_PASSWORD when -Password is <Name>' -TestCases @(
+        @{ Name = 'empty'; Value = '' }
+        @{ Name = 'only spaces'; Value = '   ' }
+    ) {
+        $env:PIHOLESHELL_PASSWORD = 'from-env'
+
+        Invoke-PiHoleApiRequest -PiHoleServer $server -Password $Value -Endpoint 'info/version' | Out-Null
+
+        $script:LoginPassword | Should -Be 'from-env'
+    }
+
+    It 'sends a password with spaces around it unchanged' {
+        $env:PIHOLESHELL_PASSWORD = ' from-env '
+
+        Invoke-PiHoleApiRequest -PiHoleServer $server -Endpoint 'info/version' | Out-Null
+
+        $script:LoginPassword | Should -Be ' from-env '
+    }
 }
