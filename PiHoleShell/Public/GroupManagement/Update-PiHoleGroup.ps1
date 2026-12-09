@@ -13,7 +13,7 @@ just because you only meant to change the other one.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER GroupName
 The name of the group to update
@@ -38,7 +38,6 @@ Update-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$GroupName,

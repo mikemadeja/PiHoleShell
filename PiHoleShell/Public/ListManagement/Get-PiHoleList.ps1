@@ -11,7 +11,7 @@ get just that one.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER List
 The URL of a specific list to return. Omit to return every list
@@ -33,7 +33,6 @@ Get-PiHoleList -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [System.URI]$List = $null,
         [bool]$IgnoreSsl = $false,

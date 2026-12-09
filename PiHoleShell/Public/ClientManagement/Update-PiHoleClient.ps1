@@ -13,7 +13,7 @@ you only meant to change one property.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Client
 The client to update - an IP address, IP subnet (CIDR), MAC address, hostname, or interface
@@ -39,7 +39,6 @@ Update-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Client,

@@ -10,7 +10,7 @@ Searches Pi-hole's allow/deny lists for a domain, returning which list(s) it was
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Domain
 The domain to search for in Pi-hole's lists
@@ -35,7 +35,6 @@ Search-PiHoleListDomain -PiHoleServer "http://pihole.domain.com:8080" -Password 
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [System.URI]$Domain,

@@ -24,9 +24,54 @@ Describe 'Restart-PiHoleDnsService (Integration)' -Tag 'Integration' {
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
         }
+
+        # A restart takes pihole-FTL, and with it the API, down for a few seconds. The restart
+        # request returns before that happens, so first wait (briefly) for the API to go away,
+        # then wait for it to answer again. Any HTTP response, even a 401, means it's back.
+        # Tests set $script:RestartPending after restarting, so this only waits when needed.
+        $script:RestartPending = $false
+        function Wait-PiHoleApiRestart {
+            param([uri]$Server, [bool]$IgnoreSsl, [int]$DownTimeoutSeconds = 10, [int]$UpTimeoutSeconds = 90)
+
+            if (-not $script:RestartPending) {
+                return
+            }
+            $script:RestartPending = $false
+
+            $uri = "$($Server.OriginalString)/api/auth"
+            $test = {
+                try {
+                    $null = Invoke-WebRequest -Uri $uri -SkipCertificateCheck:$IgnoreSsl -SkipHttpErrorCheck -TimeoutSec 3
+                    $true
+                }
+                catch {
+                    $false
+                }
+            }
+
+            # If the restart was too quick to catch it going down, carry on to the "up" check.
+            $deadline = (Get-Date).AddSeconds($DownTimeoutSeconds)
+            while ((& $test) -and (Get-Date) -lt $deadline) {
+                Start-Sleep -Milliseconds 500
+            }
+
+            $deadline = (Get-Date).AddSeconds($UpTimeoutSeconds)
+            while (-not (& $test)) {
+                if ((Get-Date) -gt $deadline) {
+                    throw "Pi-hole API at $uri did not come back within $UpTimeoutSeconds seconds of restarting pihole-FTL"
+                }
+                Start-Sleep -Seconds 1
+            }
+        }
+    }
+
+    AfterAll {
+        # Later test files (e.g. Update-PiHoleActionsGravity, next alphabetically) need the API up.
+        Wait-PiHoleApiRestart -Server $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
     }
 
     It 'restarts the DNS service and returns a formatted status' -Skip:(-not $script:ConfigAvailable) {
+        $script:RestartPending = $true
         $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Format-List | Out-String | Write-Host
 
@@ -35,15 +80,20 @@ Describe 'Restart-PiHoleDnsService (Integration)' -Tag 'Integration' {
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        # The previous test just restarted pihole-FTL; give it a moment to come back up before
-        # restarting it again, or this occasionally hits a transient connection failure.
-        Start-Sleep -Seconds 5
+        # The previous test just restarted pihole-FTL; wait for it to come back before
+        # restarting it again.
+        Wait-PiHoleApiRestart -Server $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
+        $script:RestartPending = $true
         $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
         Write-Host "RawOutput: [$result]"
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
+        # The previous test just restarted pihole-FTL. Without this wait, this test would pass
+        # for the wrong reason: a refused connection is an error too.
+        Wait-PiHoleApiRestart -Server $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
+
         $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty

@@ -10,7 +10,7 @@ Request the top clients (by query count)
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER MaxResult
 How many results should be returned
@@ -32,7 +32,6 @@ Get-PiHoleStatsTopClient -PiHoleServer "http://pihole.domain.com:8080" -Password
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [int]$MaxResult = 10,
         [bool]$Blocked = $false,

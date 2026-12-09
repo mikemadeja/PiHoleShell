@@ -14,7 +14,7 @@ just not already split into A/AAAA/CNAME or filterable by -Type/-Hostname.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Type
 Only return records of this kind: A (IPv4), AAAA (IPv6), or CNAME. If omitted, all are returned
@@ -43,7 +43,6 @@ Get-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [ValidateSet('A', 'AAAA', 'CNAME')]
         [string]$Type,

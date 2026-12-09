@@ -9,6 +9,16 @@ function Request-PiHoleAuth {
     )
 
     try {
+        # Every login comes through here, so this is the one place the environment variable
+        # fallback lives. An explicit -Password always wins. A password of only spaces counts as
+        # missing, so it gets the clear error below instead of a 401 from the server.
+        if ([string]::IsNullOrWhiteSpace($Password)) {
+            $Password = $env:PIHOLESHELL_PASSWORD
+        }
+        if ([string]::IsNullOrWhiteSpace($Password)) {
+            throw "No password given. Pass -Password or set `$env:PIHOLESHELL_PASSWORD."
+        }
+
         $Params = @{
             Uri                  = "$($PiHoleServer.OriginalString)/api/auth"
             Method               = "Post"

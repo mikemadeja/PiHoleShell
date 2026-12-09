@@ -19,7 +19,7 @@ Get-PiHoleConfigProperty for the current list.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Settings
 A hashtable of the configuration properties to change, shaped like the tree returned by
@@ -44,7 +44,6 @@ Set-PiHoleConfig -PiHoleServer "http://pihole.domain.com:8080" -Password "your-a
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,

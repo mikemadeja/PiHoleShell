@@ -77,9 +77,16 @@ Every function accepts the same core parameters:
 | Parameter | Description |
 |---|---|
 | `-PiHoleServer` | Base URL of your Pi-hole, e.g. `https://pihole.example.com:8489` |
-| `-Password` | The app password from [Getting an API Password](#getting-an-api-password) |
+| `-Password` | The app password from [Getting an API Password](#getting-an-api-password). Optional if `$env:PIHOLESHELL_PASSWORD` is set |
 | `-IgnoreSsl` | Skip TLS certificate validation (useful for self-signed certs) |
 | `-RawOutput` | Return the unmodified API response instead of a formatted object |
+
+To keep the password out of your commands and scripts, set it once in the `PIHOLESHELL_PASSWORD` environment variable and leave out `-Password`. A `-Password` you pass always takes priority over the variable.
+
+```powershell
+$env:PIHOLESHELL_PASSWORD = "<your-app-password>"
+Get-PiHoleDnsBlockingStatus -PiHoleServer $PiHoleServer -IgnoreSsl:$true
+```
 
 ## Command Reference
 
