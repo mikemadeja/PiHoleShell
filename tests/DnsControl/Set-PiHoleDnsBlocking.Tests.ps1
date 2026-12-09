@@ -46,6 +46,31 @@ Describe 'Set-PiHoleDnsBlocking' {
         $result.timer | Should -Be 60
     }
 
+    It 'should send blocking as a JSON boolean, not a string' {
+        Set-PiHoleDnsBlocking -PiHoleServer $server -Password $password -Blocking 'False' -TimeInSeconds 60 | Out-Null
+
+        Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Times 1 -Exactly -Scope It -ParameterFilter {
+            $Sent = $Body | ConvertFrom-Json
+            $Sent.blocking -is [bool] -and $Sent.blocking -eq $false -and $Sent.timer -eq 60
+        }
+    }
+
+    It 'should accept a [bool] for -Blocking' {
+        Set-PiHoleDnsBlocking -PiHoleServer $server -Password $password -Blocking $true -TimeInSeconds 60 | Out-Null
+
+        Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Times 1 -Exactly -Scope It -ParameterFilter {
+            ($Body | ConvertFrom-Json).blocking -eq $true
+        }
+    }
+
+    It 'should omit timer when -TimeInSeconds is not given' {
+        Set-PiHoleDnsBlocking -PiHoleServer $server -Password $password -Blocking 'True' | Out-Null
+
+        Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Times 1 -Exactly -Scope It -ParameterFilter {
+            -not ($Body | ConvertFrom-Json).PSObject.Properties['timer']
+        }
+    }
+
     It 'should handle errors and output them' {
         Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -MockWith { throw "Test error" }
 
