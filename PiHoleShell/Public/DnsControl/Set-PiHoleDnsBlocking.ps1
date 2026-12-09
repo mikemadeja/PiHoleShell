@@ -19,7 +19,7 @@ The API Password you generated from your PiHole server. Optional if $env:PIHOLES
 True or False, if you set it to False when Blocking was set to true, it will disable blocking
 
 .PARAMETER TimeInSeconds
-How long the opposite setting should last, in seconds
+Optional. How long the new setting should last, in seconds, before Pi-hole reverts it. Omit to make the change permanent
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation
@@ -36,9 +36,9 @@ Set-PiHoleDnsBlocking -PiHoleServer "http://pihole.domain.com:8080" -Password "y
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
         [string]$Password,
+        [Parameter(Mandatory = $true)]
         [ValidateSet("True", "False")]
         $Blocking,
-        [Parameter(Mandatory = $true)]
         [int]$TimeInSeconds,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false
@@ -49,9 +49,14 @@ Set-PiHoleDnsBlocking -PiHoleServer "http://pihole.domain.com:8080" -Password "y
             return
         }
 
+        # Accepts True/False as a bare word, a string or a [bool]; the API needs a JSON boolean,
+        # not the string "False".
         $Body = @{
-            blocking = $Blocking
-            timer    = $TimeInSeconds
+            blocking = [System.Convert]::ToBoolean("$Blocking")
+        }
+        # No timer means the change is permanent.
+        if ($PSBoundParameters.ContainsKey('TimeInSeconds')) {
+            $Body.timer = $TimeInSeconds
         }
 
         $Params = @{
