@@ -12,7 +12,7 @@ until the opposite setting reverts.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER IgnoreSsl
 Ignore SSL when interacting with the PiHole API
@@ -27,23 +27,12 @@ Get-PiHoleDnsBlockingStatus -PiHoleServer "http://pihole.domain.com:8080" -Passw
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false
     )
     try {
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
-
-        $Params = @{
-            Headers              = @{sid = $($Sid) }
-            Uri                  = "$($PiHoleServer.OriginalString)/api/dns/blocking"
-            Method               = "Get"
-            ContentType          = "application/json"
-            SkipCertificateCheck = $IgnoreSsl
-        }
-
-        $Data = Invoke-RestMethod @Params
+        $Data = Invoke-PiHoleApiRequest -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Endpoint 'dns/blocking'
 
         if ($RawOutput) {
             Write-Output $Data
@@ -61,13 +50,7 @@ Get-PiHoleDnsBlockingStatus -PiHoleServer "http://pihole.domain.com:8080" -Passw
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
         break
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
     }
 }

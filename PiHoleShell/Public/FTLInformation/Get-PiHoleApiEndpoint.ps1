@@ -11,7 +11,7 @@ holds any path parameters the endpoint accepts (e.g. "/{client}"), or is empty i
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation
@@ -32,7 +32,6 @@ Lists only the endpoints that delete something.
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false

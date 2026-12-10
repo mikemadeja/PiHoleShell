@@ -11,7 +11,7 @@ single-item batch containing just the client you specify.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Client
 The client to remove - an IP address, IP subnet (CIDR), MAC address, hostname, or interface
@@ -31,7 +31,6 @@ Remove-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Client,
@@ -41,8 +40,6 @@ Remove-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     try {
         $Target = "Pi-Hole client $Client"
         if ($PSCmdlet.ShouldProcess($Target, "Remove client")) {
-            $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
-
             $Body = @(
                 @{
                     item = $Client
@@ -52,15 +49,15 @@ Remove-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "you
             #For some reason this needs to be here to make it an array
             $Body = , $Body
             $Params = @{
-                Headers              = @{sid = $($Sid) }
-                Uri                  = "$($PiHoleServer.OriginalString)/api/clients:batchDelete"
-                Method               = "Post"
-                SkipCertificateCheck = $IgnoreSsl
-                Body                 = $Body | ConvertTo-Json -Depth 10 -Compress
-                ContentType          = "application/json"
+                PiHoleServer = $PiHoleServer
+                Password     = $Password
+                Endpoint     = 'clients:batchDelete'
+                Method       = "Post"
+                IgnoreSsl    = $IgnoreSsl
+                Body         = $Body | ConvertTo-Json -Depth 10 -Compress
             }
 
-            $Response = Invoke-RestMethod @Params
+            $Response = Invoke-PiHoleApiRequest @Params
 
             if ($RawOutput) {
                 Write-Output $Response
@@ -79,12 +76,6 @@ Remove-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

@@ -61,4 +61,20 @@ Describe 'PiHoleShell module' {
             $allSource | Should -Match "function\s+$name\b" -Because "exported function '$name' should have a matching definition under PiHoleShell/Public or PiHoleShell/Private (catches a stale export left behind after a rename/delete)"
         }
     }
+
+    It 'does not make -Password mandatory on any function, so $env:PIHOLESHELL_PASSWORD can stand in for it' {
+        # A public function passes its (possibly empty) -Password on to a helper. If any function
+        # along the way marks it mandatory, PowerShell rejects the empty string before
+        # Request-PiHoleAuth can fall back to the environment variable.
+        $files = Get-ChildItem -Path $script:PublicPath, $script:PrivatePath -Filter '*.ps1' -Recurse
+        foreach ($file in $files) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+            $functions = $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+            foreach ($function in $functions) {
+                $password = $function.Body.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Password' }
+                $mandatory = $password.Attributes | Where-Object { $_.Extent.Text -match 'Mandatory\s*=\s*\$true' }
+                $mandatory | Should -BeNullOrEmpty -Because "$($function.Name) in $($file.Name) would reject an empty -Password before the PIHOLESHELL_PASSWORD fallback runs"
+            }
+        }
+    }
 }

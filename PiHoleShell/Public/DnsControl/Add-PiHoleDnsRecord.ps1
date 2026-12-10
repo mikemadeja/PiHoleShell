@@ -12,7 +12,7 @@ internally - using that directly is equivalent, just less discoverable for this 
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Type
 The kind of record to add: A (IPv4), AAAA (IPv6), or CNAME
@@ -53,13 +53,11 @@ Add-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "you
 .EXAMPLE
 Add-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app-password" -Type CNAME -Hostname "alias.local" -Target "test.local" -Ttl 300
     #>
-    [CmdletBinding(HelpUri = 'https://ftl.pi-hole.net/master/docs/#put-/config/-element-/-value-')]
-    [Diagnostics.CodeAnalysis.SuppressMessage("PSUseShouldProcessForStateChangingFunctions", "", Justification = "Thin wrapper - Add-PiHoleConfigArrayItem (called internally) already carries this same suppression")]
+    [CmdletBinding(SupportsShouldProcess = $true, HelpUri = 'https://ftl.pi-hole.net/master/docs/#put-/config/-element-/-value-')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [ValidateSet('A', 'AAAA', 'CNAME')]
@@ -110,6 +108,10 @@ Add-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "you
             }
         }
 
+        if (-not $PSCmdlet.ShouldProcess("Pi-Hole DNS record '$Value' ($Type)", "Add DNS record")) {
+            return
+        }
+
         $InnerParams = @{
             PiHoleServer = $PiHoleServer
             Password     = $Password
@@ -117,6 +119,7 @@ Add-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "you
             Value        = $Value
             IgnoreSsl    = $IgnoreSsl
             RawOutput    = $RawOutput
+            Confirm      = $false
         }
         if ($PSBoundParameters.ContainsKey('Restart')) {
             $InnerParams.Restart = $Restart
@@ -142,6 +145,6 @@ Add-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

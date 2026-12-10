@@ -11,7 +11,7 @@ hostnames. Use Get-PiHoleNetworkDevice to find the device's Id first.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER DeviceId
 The Id of the device to remove, as shown by Get-PiHoleNetworkDevice
@@ -30,7 +30,6 @@ Remove-PiHoleNetworkDevice -PiHoleServer "http://pihole.domain.com:8080" -Passwo
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [int]$DeviceId,
@@ -40,17 +39,7 @@ Remove-PiHoleNetworkDevice -PiHoleServer "http://pihole.domain.com:8080" -Passwo
     try {
         $Target = "Pi-Hole network device $DeviceId"
         if ($PSCmdlet.ShouldProcess($Target, "Remove device")) {
-            $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
-
-            $Params = @{
-                Headers              = @{sid = $($Sid) }
-                Uri                  = "$($PiHoleServer.OriginalString)/api/network/devices/$DeviceId"
-                Method               = "Delete"
-                SkipCertificateCheck = $IgnoreSsl
-                ContentType          = "application/json"
-            }
-
-            $Response = Invoke-RestMethod @Params
+            $Response = Invoke-PiHoleApiRequest -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Endpoint "network/devices/$DeviceId" -Method Delete
 
             if ($RawOutput) {
                 Write-Output $Response
@@ -69,12 +58,6 @@ Remove-PiHoleNetworkDevice -PiHoleServer "http://pihole.domain.com:8080" -Passwo
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

@@ -16,7 +16,7 @@ The last client returned is always a special entry with the name "other clients"
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER MaxResult
 The maximum number of clients to return. Set to 0 to return all clients. Defaults to 20
@@ -35,7 +35,6 @@ Get-PiHoleHistoryClient -PiHoleServer "http://pihole.domain.com:8080" -Password 
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [int]$MaxResult = 20,
         [bool]$IgnoreSsl = $false,
@@ -43,17 +42,7 @@ Get-PiHoleHistoryClient -PiHoleServer "http://pihole.domain.com:8080" -Password 
     )
 
     try {
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
-
-        $Params = @{
-            Headers              = @{sid = $($Sid) }
-            Uri                  = "$($PiHoleServer.OriginalString)/api/history/clients?N=$MaxResult"
-            Method               = "Get"
-            SkipCertificateCheck = $IgnoreSsl
-            ContentType          = "application/json"
-        }
-
-        $Response = Invoke-RestMethod @Params
+        $Response = Invoke-PiHoleApiRequest -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Endpoint "history/clients?N=$MaxResult"
 
         if ($RawOutput) {
             Write-Output $Response
@@ -82,12 +71,6 @@ Get-PiHoleHistoryClient -PiHoleServer "http://pihole.domain.com:8080" -Password 
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

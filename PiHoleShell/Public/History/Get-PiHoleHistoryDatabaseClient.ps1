@@ -18,7 +18,7 @@ investigate further.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER From
 Local date/time from when the data should be requested. Defaults to 8 hours ago.
@@ -43,7 +43,6 @@ Get-PiHoleHistoryDatabaseClient -PiHoleServer "http://pihole.domain.com:8080" -P
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [datetime]$From = (Get-Date).AddHours(-8),
         [datetime]$Until = (Get-Date),
@@ -52,20 +51,10 @@ Get-PiHoleHistoryDatabaseClient -PiHoleServer "http://pihole.domain.com:8080" -P
     )
 
     try {
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
-
         $FromUnixTime = (Convert-LocalTimeToPiHoleUnixTime -Date $From).UnixTime
         $UntilUnixTime = (Convert-LocalTimeToPiHoleUnixTime -Date $Until).UnixTime
 
-        $Params = @{
-            Headers              = @{sid = $($Sid) }
-            Uri                  = "$($PiHoleServer.OriginalString)/api/history/database/clients?from=$FromUnixTime&until=$UntilUnixTime"
-            Method               = "Get"
-            SkipCertificateCheck = $IgnoreSsl
-            ContentType          = "application/json"
-        }
-
-        $Response = Invoke-RestMethod @Params
+        $Response = Invoke-PiHoleApiRequest -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Endpoint "history/database/clients?from=$FromUnixTime&until=$UntilUnixTime"
 
         if ($RawOutput) {
             Write-Output $Response
@@ -90,12 +79,6 @@ Get-PiHoleHistoryDatabaseClient -PiHoleServer "http://pihole.domain.com:8080" -P
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

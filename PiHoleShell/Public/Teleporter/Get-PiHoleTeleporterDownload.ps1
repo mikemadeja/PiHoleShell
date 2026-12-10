@@ -12,7 +12,7 @@ option here - the downloaded file is the only output.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER FolderPath
 The folder to save the backup file into. Must already exist
@@ -31,7 +31,6 @@ Get-PiHoleTeleporterDownload -PiHoleServer "http://pihole.domain.com:8080" -Pass
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [System.IO.DirectoryInfo]$FolderPath,
@@ -49,17 +48,15 @@ Get-PiHoleTeleporterDownload -PiHoleServer "http://pihole.domain.com:8080" -Pass
             throw "$OutFile already exists!"
         }
 
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
-
         $Params = @{
-            Headers              = @{sid = $($Sid) }
-            Uri                  = "$($PiHoleServer.OriginalString)/api/teleporter"
-            Method               = "Get"
-            SkipCertificateCheck = $IgnoreSsl
-            OutFile              = $OutFile
+            PiHoleServer = $PiHoleServer
+            Password     = $Password
+            Endpoint     = 'teleporter'
+            IgnoreSsl    = $IgnoreSsl
+            OutFile      = $OutFile
         }
 
-        Invoke-RestMethod @Params
+        Invoke-PiHoleApiRequest @Params
 
         $Object = [PSCustomObject]@{
             FileName   = $FileName
@@ -71,12 +68,6 @@ Get-PiHoleTeleporterDownload -PiHoleServer "http://pihole.domain.com:8080" -Pass
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

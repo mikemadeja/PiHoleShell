@@ -13,13 +13,13 @@ blocking resumes on its own.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER Blocking
 True or False, if you set it to False when Blocking was set to true, it will disable blocking
 
 .PARAMETER TimeInSeconds
-How long the opposite setting should last, in seconds
+Optional. How long the new setting should last, in seconds, before Pi-hole reverts it. Omit to make the change permanent
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation
@@ -30,40 +30,45 @@ This will dump the response instead of the formatted object
 .EXAMPLE
 Set-PiHoleDnsBlocking -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app-password" -Blocking $false -TimeInSeconds 60
     #>
-    [CmdletBinding()]
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Does not change state')]
+    [CmdletBinding(SupportsShouldProcess = $true)]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
+        [Parameter(Mandatory = $true)]
         [ValidateSet("True", "False")]
         $Blocking,
-        [Parameter(Mandatory = $true)]
         [int]$TimeInSeconds,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false
     )
 
     try {
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        if (-not $PSCmdlet.ShouldProcess("Pi-Hole server at $PiHoleServer", "Set DNS blocking to $Blocking")) {
+            return
+        }
 
+        # Accepts True/False as a bare word, a string or a [bool]; the API needs a JSON boolean,
+        # not the string "False".
         $Body = @{
-            blocking = $Blocking
-            timer    = $TimeInSeconds
+            blocking = [System.Convert]::ToBoolean("$Blocking")
+        }
+        # No timer means the change is permanent.
+        if ($PSBoundParameters.ContainsKey('TimeInSeconds')) {
+            $Body.timer = $TimeInSeconds
         }
 
         $Params = @{
-            Headers              = @{sid = $($Sid) }
-            Uri                  = "$($PiHoleServer.OriginalString)/api/dns/blocking"
-            Method               = "Post"
-            SkipCertificateCheck = $IgnoreSsl
-            ContentType          = "application/json"
-            Body                 = $Body | ConvertTo-Json -Depth 10
+            PiHoleServer = $PiHoleServer
+            Password     = $Password
+            Endpoint     = 'dns/blocking'
+            Method       = "Post"
+            IgnoreSsl    = $IgnoreSsl
+            Body         = $Body | ConvertTo-Json -Depth 10
         }
 
-        $Response = Invoke-RestMethod @Params
+        $Response = Invoke-PiHoleApiRequest @Params
 
         if ($RawOutput) {
             Write-Output $Response
@@ -83,12 +88,6 @@ Set-PiHoleDnsBlocking -PiHoleServer "http://pihole.domain.com:8080" -Password "y
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

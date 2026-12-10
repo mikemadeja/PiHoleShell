@@ -11,7 +11,7 @@ to apply blocking rules selectively rather than globally.
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
 
 .PARAMETER GroupName
 The name of the group to create
@@ -31,13 +31,11 @@ This will dump the response instead of the formatted object
 .EXAMPLE
 New-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app-password" -GroupName "Kids"
     #>
-    [CmdletBinding(HelpUri = 'https://ftl.pi-hole.net/master/docs/#post-/groups')]
-    [Diagnostics.CodeAnalysis.SuppressMessage("PSUseShouldProcessForStateChangingFunctions", "", Justification = "Ignoring for now")]
+    [CmdletBinding(SupportsShouldProcess = $true, HelpUri = 'https://ftl.pi-hole.net/master/docs/#post-/groups')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [Parameter(Mandatory = $true)]
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$GroupName,
@@ -48,7 +46,9 @@ New-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your-ap
 
     )
     try {
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        if (-not $PSCmdlet.ShouldProcess("Pi-Hole group $GroupName", "Create group")) {
+            return
+        }
 
         $GetGroupName = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -GroupName $GroupName
 
@@ -64,43 +64,28 @@ New-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your-ap
             }
 
             $Params = @{
-                Headers              = @{sid = $($Sid) }
-                Uri                  = "$($PiHoleServer.OriginalString)/api/groups"
-                Method               = "Post"
-                SkipCertificateCheck = $IgnoreSsl
-                ContentType          = "application/json"
-                Body                 = $Body | ConvertTo-Json -Depth 10
+                PiHoleServer = $PiHoleServer
+                Password     = $Password
+                Endpoint     = 'groups'
+                Method       = "Post"
+                IgnoreSsl    = $IgnoreSsl
+                Body         = $Body | ConvertTo-Json -Depth 10
             }
 
-            $Response = Invoke-RestMethod @Params
+            $Response = Invoke-PiHoleApiRequest @Params
 
             if ($RawOutput) {
                 Write-Output $Response
             }
 
             else {
-                $ObjectFinal = foreach ($Item in $Response.groups) {
-                    [PSCustomObject]@{
-                        Name         = $Item.name
-                        Comment      = $Item.comment
-                        Enabled      = $Item.enabled
-                        Id           = $Item.id
-                        DateAdded    = (Convert-PiHoleUnixTimeToLocalTime -UnixTime $Item.date_added).LocalTime
-                        DateModified = (Convert-PiHoleUnixTimeToLocalTime -UnixTime $Item.date_modified).LocalTime
-                    }
-                }
+                $ObjectFinal = ConvertTo-PiHoleGroupObject -Group $Response.groups
                 Write-Output $ObjectFinal
             }
         }
     }
 
     catch {
-        Write-Error -Message $_.Exception.Message
-    }
-
-    finally {
-        if ($Sid) {
-            Remove-PiHoleCurrentAuthSession -PiHoleServer $PiHoleServer -Sid $Sid -IgnoreSsl $IgnoreSsl
-        }
+        Write-Error -Message (ConvertTo-PiHoleFriendlyErrorMessage -ErrorRecord $_)
     }
 }

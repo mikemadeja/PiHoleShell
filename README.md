@@ -77,9 +77,16 @@ Every function accepts the same core parameters:
 | Parameter | Description |
 |---|---|
 | `-PiHoleServer` | Base URL of your Pi-hole, e.g. `https://pihole.example.com:8489` |
-| `-Password` | The app password from [Getting an API Password](#getting-an-api-password) |
+| `-Password` | The app password from [Getting an API Password](#getting-an-api-password). Optional if `$env:PIHOLESHELL_PASSWORD` is set |
 | `-IgnoreSsl` | Skip TLS certificate validation (useful for self-signed certs) |
 | `-RawOutput` | Return the unmodified API response instead of a formatted object |
+
+To keep the password out of your commands and scripts, set it once in the `PIHOLESHELL_PASSWORD` environment variable and leave out `-Password`. A `-Password` you pass always takes priority over the variable.
+
+```powershell
+$env:PIHOLESHELL_PASSWORD = "<your-app-password>"
+Get-PiHoleDnsBlockingStatus -PiHoleServer $PiHoleServer -IgnoreSsl:$true
+```
 
 ## Command Reference
 
@@ -236,7 +243,7 @@ The module ships with two kinds of [Pester](https://pester.dev/) tests under `te
 
 ## Contributing
 
-This project is still early and growing. Issues, suggestions, and pull requests are welcome — see the 🚧 items in the [Command Reference](#command-reference) above for functions that could use testing or polish.
+Issues, suggestions, and pull requests are welcome. See the [contributing guide](.github/CONTRIBUTING.md) for how to add a function, run the tests and open a pull request. Please report security problems privately, as described in the [security policy](.github/SECURITY.md).
 
 ## License
 

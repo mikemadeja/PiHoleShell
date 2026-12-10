@@ -31,9 +31,30 @@ Describe 'Get-PiHoleAuthStatus (Integration)' -Tag 'Integration' {
     # expected to fail - this still exercises the real anonymous-check code path. A Pi-hole
     # configured to skip auth for trusted local clients would instead return a valid session here.
     It 'errors when called with no password and the server requires login' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleAuthStatus -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        # The anonymous check only happens when the environment variable is unset too.
+        $savedEnvPassword = $env:PIHOLESHELL_PASSWORD
+        $env:PIHOLESHELL_PASSWORD = $null
+        try {
+            $result = Get-PiHoleAuthStatus -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        }
+        finally {
+            $env:PIHOLESHELL_PASSWORD = $savedEnvPassword
+        }
 
         $errOut | Should -Not -BeNullOrEmpty
+    }
+
+    It 'logs in with $env:PIHOLESHELL_PASSWORD when -Password is left out' -Skip:(-not $script:ConfigAvailable) {
+        $savedEnvPassword = $env:PIHOLESHELL_PASSWORD
+        $env:PIHOLESHELL_PASSWORD = $script:PiHoleToken
+        try {
+            $result = Get-PiHoleAuthStatus -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
+        }
+        finally {
+            $env:PIHOLESHELL_PASSWORD = $savedEnvPassword
+        }
+
+        $result.Valid | Should -BeTrue
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
