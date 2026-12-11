@@ -30,7 +30,7 @@ Get-PiHoleInfoLogin -PiHoleServer "http://pihole.domain.com:8080"
 
     try {
         $Params = @{
-            Uri                  = "$($PiHoleServer.OriginalString)/api/info/login"
+            Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'info/login'
             Method               = "Get"
             SkipCertificateCheck = $IgnoreSsl
             ContentType          = "application/json"

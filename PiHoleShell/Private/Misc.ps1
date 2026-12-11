@@ -47,6 +47,22 @@ function Convert-LocalTimeToPiHoleUnixTime {
     Write-Output $ObjectFinal
 }
 
+function Get-PiHoleApiUri {
+    #INTERNAL FUNCTION
+    #
+    # Builds the full URL for one API endpoint. Every request goes through here, so a server given
+    # with a trailing slash ("http://pihole/") still gets "http://pihole/api/auth", not
+    # "http://pihole//api/auth".
+    param (
+        [Parameter(Mandatory = $true)]
+        [System.URI]$PiHoleServer,
+        [Parameter(Mandatory = $true)]
+        [string]$Endpoint
+    )
+
+    "$($PiHoleServer.OriginalString.TrimEnd('/'))/api/$($Endpoint.TrimStart('/'))"
+}
+
 function ConvertTo-PiHolePascalCase {
     #INTERNAL FUNCTION
     param (
@@ -168,7 +184,7 @@ Remove-PiHoleCurrentAuthSession -PiHoleServer "http://pihole.domain.com:8080" -S
     )
     $Params = @{
         Headers              = @{sid = $($Sid) }
-        Uri                  = "$($PiHoleServer.OriginalString)/api/auth"
+        Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'auth'
         Method               = "Delete"
         SkipCertificateCheck = $IgnoreSsl
         ContentType          = "application/json"
