@@ -71,6 +71,27 @@ Describe 'Set-PiHoleDnsBlocking' {
         }
     }
 
+    It 'should report TimeInSeconds as empty, not 0, when the change is permanent' {
+        Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -MockWith {
+            return @{ blocking = 'enabled'; timer = $null }
+        }
+
+        $result = Set-PiHoleDnsBlocking -PiHoleServer $server -Password $password -Blocking 'True'
+
+        $result.Blocking | Should -Be 'enabled'
+        $result.TimeInSeconds | Should -BeNullOrEmpty
+        Should -Invoke Format-PiHoleSecond -ModuleName PiHoleShell -Times 0 -Exactly -Scope It
+    }
+
+    It 'should reject -TimeInSeconds <Value> without sending anything' -TestCases @(
+        @{ Value = 0 }
+        @{ Value = -5 }
+    ) {
+        { Set-PiHoleDnsBlocking -PiHoleServer $server -Password $password -Blocking 'False' -TimeInSeconds $Value } | Should -Throw
+
+        Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Times 0 -Exactly -Scope It
+    }
+
     It 'should handle errors and output them' {
         Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -MockWith { throw "Test error" }
 
