@@ -77,7 +77,9 @@ Describe 'Get-PiHoleAuthStatus' {
 
         # 2>&1 rather than -ErrorVariable: -ErrorVariable also collects the error records of the
         # calls nested inside the function, while this is what the user sees - one error, no object.
-        $output = @(Get-PiHoleAuthStatus -PiHoleServer $server -Password 'wrong' 2>&1)
+        # -ErrorAction Continue because Azure Pipelines runs with $ErrorActionPreference = 'Stop',
+        # which would turn that one error into an exception before 2>&1 can capture it.
+        $output = @(Get-PiHoleAuthStatus -PiHoleServer $server -Password 'wrong' -ErrorAction Continue 2>&1)
 
         $output.Count | Should -Be 1
         $output[0] | Should -BeOfType [System.Management.Automation.ErrorRecord]
