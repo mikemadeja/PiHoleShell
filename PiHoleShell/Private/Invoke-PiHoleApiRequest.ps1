@@ -31,7 +31,7 @@ function Invoke-PiHoleApiRequest {
 
         $Params = @{
             Headers              = @{sid = $($Sid) }
-            Uri                  = "$($PiHoleServer.OriginalString)/api/$($Endpoint.TrimStart('/'))"
+            Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint $Endpoint
             Method               = $Method
             SkipCertificateCheck = $IgnoreSsl
         }

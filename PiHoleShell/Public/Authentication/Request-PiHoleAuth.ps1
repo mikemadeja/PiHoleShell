@@ -20,7 +20,7 @@ function Request-PiHoleAuth {
         }
 
         $Params = @{
-            Uri                  = "$($PiHoleServer.OriginalString)/api/auth"
+            Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'auth'
             Method               = "Post"
             ContentType          = "application/json"
             SkipCertificateCheck = $IgnoreSsl

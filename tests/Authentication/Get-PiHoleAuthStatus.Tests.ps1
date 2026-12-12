@@ -19,8 +19,11 @@ Describe 'Get-PiHoleAuthStatus' {
         $script:SavedEnvPassword = $env:PIHOLESHELL_PASSWORD
         $env:PIHOLESHELL_PASSWORD = $null
 
+        $script:LoginFails = $false
+
         Mock -CommandName Invoke-RestMethod -MockWith {
             if ($Method -eq 'Post') {
+                if ($script:LoginFails) { throw 'Unauthorized' }
                 $script:LoginPassword = ($Body | ConvertFrom-Json).password
                 return @{ session = @{ sid = 'test-sid' } }
             }
@@ -67,6 +70,27 @@ Describe 'Get-PiHoleAuthStatus' {
 
         $script:LoginPassword | Should -BeNullOrEmpty
         $script:StatusSid | Should -BeNullOrEmpty
+    }
+
+    It 'reports a failed login once, without going on to the anonymous check' {
+        $script:LoginFails = $true
+
+        # 2>&1 rather than -ErrorVariable: -ErrorVariable also collects the error records of the
+        # calls nested inside the function, while this is what the user sees - one error, no object.
+        # -ErrorAction Continue because Azure Pipelines runs with $ErrorActionPreference = 'Stop',
+        # which would turn that one error into an exception before 2>&1 can capture it.
+        $output = @(Get-PiHoleAuthStatus -PiHoleServer $server -Password 'wrong' -ErrorAction Continue 2>&1)
+
+        $output.Count | Should -Be 1
+        $output[0] | Should -BeOfType [System.Management.Automation.ErrorRecord]
+        $output[0].Exception.Message | Should -Be 'Unauthorized'
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'Get' }
+    }
+
+    It 'calls /api/auth without a double slash when the server has a trailing slash' {
+        Get-PiHoleAuthStatus -PiHoleServer ([uri]'http://pihole.local/') | Out-Null
+
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { ([string]$Uri) -eq 'http://pihole.local/api/auth' }
     }
 
     It 'logs out of the session it opened' {

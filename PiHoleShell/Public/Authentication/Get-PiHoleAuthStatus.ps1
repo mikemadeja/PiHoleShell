@@ -43,11 +43,13 @@ Get-PiHoleAuthStatus -PiHoleServer "http://pihole.domain.com:8080" -Password "yo
         # function. Request-PiHoleAuth does the actual fallback. Only with neither is this the
         # anonymous "is a login required?" check.
         if ($PSBoundParameters.ContainsKey('Password') -or -not [string]::IsNullOrWhiteSpace($env:PIHOLESHELL_PASSWORD)) {
-            $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+            # -ErrorAction Stop so a failed login ends here with its one error, instead of going on
+            # to the anonymous check and also reporting Valid = false.
+            $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
         }
 
         $Params = @{
-            Uri                  = "$($PiHoleServer.OriginalString)/api/auth"
+            Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'auth'
             Method               = "Get"
             SkipCertificateCheck = $IgnoreSsl
             ContentType          = "application/json"
