@@ -19,7 +19,8 @@ The API Password you generated from your PiHole server. Optional if $env:PIHOLES
 True or False, if you set it to False when Blocking was set to true, it will disable blocking
 
 .PARAMETER TimeInSeconds
-Optional. How long the new setting should last, in seconds, before Pi-hole reverts it. Omit to make the change permanent
+Optional. How long the new setting should last, in seconds, before Pi-hole reverts it. Must be 1 or more. Omit to make the change permanent; the result's
+TimeInSeconds is then empty.
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation
@@ -39,6 +40,8 @@ Set-PiHoleDnsBlocking -PiHoleServer "http://pihole.domain.com:8080" -Password "y
         [Parameter(Mandatory = $true)]
         [ValidateSet("True", "False")]
         $Blocking,
+        # 0 or less would be sent as a timer Pi-hole can't use; leave it out for a permanent change.
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$TimeInSeconds,
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false
@@ -76,14 +79,13 @@ Set-PiHoleDnsBlocking -PiHoleServer "http://pihole.domain.com:8080" -Password "y
 
         else {
             if ($Response) {
-                $ObjectFinal = @()
-                $Object = [PSCustomObject]@{
+                # Pi-hole returns a null timer for a permanent change: report that as empty, not
+                # as 0 seconds.
+                [PSCustomObject]@{
                     Blocking      = $Response.blocking
-                    TimeInSeconds = (Format-PiHoleSecond -TimeInSeconds $Response.timer).TimeInSeconds
+                    TimeInSeconds = if ($null -ne $Response.timer) { (Format-PiHoleSecond -TimeInSeconds $Response.timer).TimeInSeconds } else { $null }
                 }
-                $ObjectFinal = $Object
             }
-            Write-Output $ObjectFinal
         }
     }
 

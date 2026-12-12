@@ -55,6 +55,17 @@ Describe 'Invoke-PiHoleApiRequest' {
         )
     }
 
+    It 'builds the same URLs when the server is given with a trailing slash' {
+        Invoke-PiHoleApiRequest -PiHoleServer ([uri]'http://pihole.local/') -Password 'pw' -Endpoint '/info/version' | Out-Null
+
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { ([string]$Uri) -match '//api' }
+        $script:Calls | Should -Be @(
+            'Post auth sid='
+            'Get info/version sid=test-sid'
+            'Delete auth sid=test-sid'
+        )
+    }
+
     It 'still logs out when the request fails, and passes the error on' {
         $script:RequestFails = $true
 
