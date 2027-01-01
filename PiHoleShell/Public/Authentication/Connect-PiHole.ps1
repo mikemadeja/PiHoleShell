@@ -63,7 +63,7 @@ Connect-PiHole -PiHoleServer "https://pihole.domain.com" -IgnoreSsl $true -NoAut
         }
 
         $StoredPassword = if (-not $NoAutoReconnect -and -not [string]::IsNullOrWhiteSpace($Password)) {
-            ConvertTo-SecureString -String $Password -AsPlainText -Force
+            [System.Net.NetworkCredential]::new('', $Password).SecurePassword
         }
 
         $script:PiHoleSession = @{
