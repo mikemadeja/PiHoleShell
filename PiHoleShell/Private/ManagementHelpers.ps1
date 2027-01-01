@@ -4,6 +4,7 @@ function Resolve-PiHoleGroupName {
     # Maps group names to the group IDs the client/domain/list APIs expect, throwing on the first
     # name that doesn't exist. AllGroups is the caller's Get-PiHoleGroup result, so a function
     # resolving groups only fetches them once.
+    [CmdletBinding()]
     param (
         [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         $AllGroups,

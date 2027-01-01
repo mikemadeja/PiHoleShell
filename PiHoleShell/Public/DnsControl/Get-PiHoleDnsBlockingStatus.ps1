@@ -24,6 +24,7 @@ This will dump the response instead of the formatted object
 .EXAMPLE
 Get-PiHoleDnsBlockingStatus -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app-password"
     #>
+    [CmdletBinding()]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
         [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),

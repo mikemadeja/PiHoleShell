@@ -97,4 +97,12 @@ Describe 'PiHoleShell module' {
             }
         }
     }
+
+    It 'makes every exported function an advanced function, so -ErrorAction, -ErrorVariable and -Verbose work' {
+        # A function is advanced only with [CmdletBinding()] or a [Parameter()] attribute. Without
+        # either, PowerShell silently ignores -ErrorAction and the other common parameters.
+        foreach ($function in (Get-Module PiHoleShell).ExportedFunctions.Values) {
+            $function.CmdletBinding | Should -BeTrue -Because "$($function.Name) needs [CmdletBinding()] to support the common parameters"
+        }
+    }
 }
