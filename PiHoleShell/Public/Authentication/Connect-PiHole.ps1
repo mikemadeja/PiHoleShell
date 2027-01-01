@@ -27,7 +27,9 @@ Sessions are per PowerShell session: jobs and ForEach-Object -Parallel don't see
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
 
 .PARAMETER Password
-The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
+The API Password you generated from your PiHole server, as a SecureString, for example from
+Read-Host -AsSecureString or Get-Secret. Optional if $env:PIHOLESHELL_PASSWORD is set. The other
+commands still take -Password as plain text, as before.
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation. Every command using this session skips it too.
@@ -36,34 +38,45 @@ Set to $true to skip SSL certificate validation. Every command using this sessio
 Don't log in again when the session expires, and keep no password in memory.
 
 .EXAMPLE
-Connect-PiHole -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app-password"
+Connect-PiHole -PiHoleServer "http://pihole.domain.com:8080" -Password (Read-Host -AsSecureString -Prompt "Pi-hole password")
 Get-PiHoleStatsSummary
 Disconnect-PiHole
+
+.EXAMPLE
+Connect-PiHole -PiHoleServer "http://pihole.domain.com:8080" -Password (Get-Secret -Name PiHole)
+
+Uses a password saved with Microsoft.PowerShell.SecretManagement.
 
 .EXAMPLE
 $env:PIHOLESHELL_PASSWORD = "your-app-password"
 Connect-PiHole -PiHoleServer "https://pihole.domain.com" -IgnoreSsl $true -NoAutoReconnect
     #>
     [CmdletBinding(HelpUri = 'https://ftl.pi-hole.net/master/docs/#post-/auth')]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
         [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
-        [string]$Password,
+        [SecureString]$Password,
         [bool]$IgnoreSsl = $false,
         [switch]$NoAutoReconnect
     )
 
     try {
+        # Pi-hole's login takes the password as plain text, so it is turned back only for the
+        # request itself. $null makes Request-PiHoleAuth read $env:PIHOLESHELL_PASSWORD.
+        $PlainPassword = if ($Password -and $Password.Length -gt 0) {
+            ConvertFrom-SecureString -SecureString $Password -AsPlainText
+        }
+
         # Log in first, so a failed login leaves the current session as it was.
-        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
+        $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $PlainPassword -IgnoreSsl $IgnoreSsl -ErrorAction Stop
 
         if ($script:PiHoleSession) {
             Disconnect-PiHole
         }
 
-        $StoredPassword = if (-not $NoAutoReconnect -and -not [string]::IsNullOrWhiteSpace($Password)) {
-            [System.Net.NetworkCredential]::new('', $Password).SecurePassword
+        # Kept as given, for logging in again when the session expires.
+        $StoredPassword = if (-not $NoAutoReconnect -and $PlainPassword) {
+            $Password
         }
 
         $script:PiHoleSession = @{

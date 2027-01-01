@@ -5,6 +5,8 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         Import-Module .\PiHoleShell\PiHoleShell.psm1 -Force
 
         $server = 'http://pihole.local'
+        $securePw = ConvertTo-SecureString -String 'pw' -AsPlainText -Force
+        $secureWrongPw = ConvertTo-SecureString -String 'wrong' -AsPlainText -Force
 
         function New-Http401 {
             [Microsoft.PowerShell.Commands.HttpResponseException]::new(
@@ -89,7 +91,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
 
     Context 'with Connect-PiHole' {
         It 'logs in once and reuses the session, without -PiHoleServer or -Password' {
-            $result = Connect-PiHole -PiHoleServer $server -Password 'pw'
+            $result = Connect-PiHole -PiHoleServer $server -Password $securePw
             Get-PiHoleInfoVersion -RawOutput $true | Out-Null
             Get-PiHoleInfoVersion -RawOutput $true | Out-Null
 
@@ -106,7 +108,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             @{ Name = 'a trailing slash'; Value = 'http://pihole.local/' }
             @{ Name = 'different case'; Value = 'HTTP://PiHole.Local' }
         ) {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Get-PiHoleInfoVersion -PiHoleServer $Value -RawOutput $true | Out-Null
 
             $script:Calls[-1] | Should -Be 'Get pihole.local/info/version sid=sid-1'
@@ -114,7 +116,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'logs in and out on its own for a different server, leaving the session alone' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Get-PiHoleInfoVersion -PiHoleServer 'http://other.local' -Password 'pw2' -RawOutput $true | Out-Null
 
             $script:Calls | Select-Object -Skip 1 | Should -Be @(
@@ -126,7 +128,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'logs in and out on its own when a command is given its own -Password' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Get-PiHoleInfoVersion -Password 'other-pw' -RawOutput $true -WarningAction SilentlyContinue | Out-Null
 
             $script:LoginPasswords[-1] | Should -Be 'other-pw'
@@ -135,7 +137,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'warns once per Connect-PiHole when a command is given -Password for the connected server' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $output = @(1..3 | ForEach-Object { Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true 3>&1 })
             $output += @(Get-PiHoleAuthStatus -Password 'pw' 3>&1)
 
@@ -145,9 +147,9 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'warns again after a new Connect-PiHole' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true -WarningAction SilentlyContinue | Out-Null
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
 
             $output = @(Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true 3>&1)
 
@@ -155,7 +157,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'warns from Get-PiHoleAuthStatus -Password too' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
 
             $output = @(Get-PiHoleAuthStatus -Password 'pw' 3>&1)
 
@@ -166,7 +168,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             @{ Name = 'a different server while connected'; Connect = $true; Target = 'http://other.local' }
             @{ Name = 'the same server when not connected'; Connect = $false; Target = 'http://pihole.local' }
         ) {
-            if ($Connect) { Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null }
+            if ($Connect) { Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null }
 
             $output = @(Get-PiHoleInfoVersion -PiHoleServer $Target -Password 'pw' -RawOutput $true 3>&1)
 
@@ -174,7 +176,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'applies -IgnoreSsl from Connect-PiHole to every command' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' -IgnoreSsl $true | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw -IgnoreSsl $true | Out-Null
             Get-PiHoleInfoVersion -RawOutput $true | Out-Null
             Get-PiHoleInfoClient -RawOutput $true | Out-Null
 
@@ -184,7 +186,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'applies -IgnoreSsl from Connect-PiHole to a command with its own -Password too' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' -IgnoreSsl $true | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw -IgnoreSsl $true | Out-Null
 
             Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true -WarningAction SilentlyContinue | Out-Null
             Get-PiHoleAuthStatus -Password 'pw' -WarningAction SilentlyContinue | Out-Null
@@ -196,7 +198,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'reports the session from Get-PiHoleAuthStatus, without another login' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $status = Get-PiHoleAuthStatus
 
             $status.Valid | Should -BeTrue
@@ -206,19 +208,34 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             )
         }
 
+        It 'takes -Password only as a SecureString, refusing plain text' {
+            { Connect-PiHole -PiHoleServer $server -Password 'pw' -ErrorAction Stop } | Should -Throw -ErrorId 'ParameterArgumentTransformationError,Connect-PiHole'
+
+            $script:Calls | Should -BeNullOrEmpty
+        }
+
+        It 'falls back to $env:PIHOLESHELL_PASSWORD for an empty SecureString' {
+            $env:PIHOLESHELL_PASSWORD = 'env-pw'
+
+            Connect-PiHole -PiHoleServer $server -Password ([securestring]::new()) | Out-Null
+
+            $script:LoginPasswords | Should -Be @('env-pw')
+            InModuleScope PiHoleShell { $script:PiHoleSession.Password } | Should -BeNullOrEmpty
+        }
+
         It 'keeps the current session when a new Connect-PiHole fails to log in' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:LoginFails = $true
 
-            { Connect-PiHole -PiHoleServer $server -Password 'wrong' -ErrorAction Stop } | Should -Throw '*Unauthorized*'
+            { Connect-PiHole -PiHoleServer $server -Password $secureWrongPw -ErrorAction Stop } | Should -Throw '*Unauthorized*'
 
             InModuleScope PiHoleShell { $script:PiHoleSession.Sid } | Should -Be 'sid-1'
             $script:Calls | Should -Not -Contain 'Delete pihole.local/auth sid=sid-1'
         }
 
         It 'replaces the session when run again, logging out of the old one' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
 
             $script:Calls | Should -Be @(
                 'Post pihole.local/auth sid='
@@ -231,7 +248,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
 
     Context 'when the session expires' {
         It 'logs in again with the Connect-PiHole password and retries once' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:ValidSids.Clear()
 
             $result = Get-PiHoleInfoVersion -RawOutput $true
@@ -248,10 +265,12 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             )
         }
 
-        It 'keeps the password only as a SecureString' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+        It 'keeps the password only as the SecureString it was given' {
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
 
-            InModuleScope PiHoleShell { $script:PiHoleSession.Password } | Should -BeOfType [securestring]
+            $stored = InModuleScope PiHoleShell { $script:PiHoleSession.Password }
+            $stored | Should -BeOfType [securestring]
+            [object]::ReferenceEquals($stored, $securePw) | Should -BeTrue
         }
 
         It 'reads $env:PIHOLESHELL_PASSWORD again instead of keeping a copy' {
@@ -267,7 +286,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'asks to run Connect-PiHole again with -NoAutoReconnect, keeping no password' {
-            $result = Connect-PiHole -PiHoleServer $server -Password 'pw' -NoAutoReconnect
+            $result = Connect-PiHole -PiHoleServer $server -Password $securePw -NoAutoReconnect
             $script:ValidSids.Clear()
 
             { Get-PiHoleInfoVersion -RawOutput $true -ErrorAction Stop } | Should -Throw '*session has expired. Run Connect-PiHole again*'
@@ -278,7 +297,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'reports a failed login again clearly' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:ValidSids.Clear()
             $script:LoginFails = $true
 
@@ -286,7 +305,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'retries only once when the new session is rejected too' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:ValidSids.Clear()
             # Logins still succeed, but no sid is ever accepted.
             Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -ParameterFilter { $Method -eq 'Get' } -MockWith {
@@ -301,7 +320,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'does not retry an error other than 401' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:RequestStatus = 500
 
             { Get-PiHoleInfoVersion -RawOutput $true -ErrorAction Stop } | Should -Throw '*Internal Server Error*'
@@ -311,7 +330,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'reports the new session from Get-PiHoleAuthStatus after logging in again' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:ValidSids.Clear()
 
             $status = Get-PiHoleAuthStatus
@@ -322,7 +341,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
 
     Context 'Disconnect-PiHole' {
         It 'logs out, forgets the session and the password, and commands need -PiHoleServer again' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Disconnect-PiHole
 
             $script:Calls[-1] | Should -Be 'Delete pihole.local/auth sid=sid-1'
@@ -337,7 +356,7 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
         }
 
         It 'forgets the session even when the logout request fails' {
-            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -ParameterFilter { $Method -eq 'Delete' } -MockWith { throw 'Connection refused' }
 
             Disconnect-PiHole -WarningAction SilentlyContinue
