@@ -10,9 +10,10 @@ internally - using that directly is equivalent, just less discoverable for this 
 
 .PARAMETER PiHoleServer
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
+Optional after Connect-PiHole, which remembers the server.
 
 .PARAMETER Password
-The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set, or after Connect-PiHole.
 
 .PARAMETER Type
 The kind of record to add: A (IPv4), AAAA (IPv6), or CNAME
@@ -56,8 +57,7 @@ Add-PiHoleDnsRecord -PiHoleServer "http://pihole.domain.com:8080" -Password "you
     [CmdletBinding(SupportsShouldProcess = $true, HelpUri = 'https://ftl.pi-hole.net/master/docs/#put-/config/-element-/-value-')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [ValidateSet('A', 'AAAA', 'CNAME')]

@@ -10,9 +10,10 @@ to get every domain; narrow the results with -Type, -Kind, and -Domain.
 
 .PARAMETER PiHoleServer
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
+Optional after Connect-PiHole, which remembers the server.
 
 .PARAMETER Password
-The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set, or after Connect-PiHole.
 
 .PARAMETER Domain
 Only return this domain. Requires -Type and -Kind to also be specified
@@ -38,8 +39,7 @@ Get-PiHoleDomain -PiHoleServer "http://pihole.domain.com:8080" -Password "your-a
     [CmdletBinding(HelpUri = 'https://ftl.pi-hole.net/master/docs/#get-/domains')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [string]$Domain,
         [ValidateSet("Allow", "Deny")]

@@ -6,6 +6,7 @@ Describe 'Get-PiHoleAuthStatus' {
         . .\PiHoleShell\Public\Authentication\Get-PiHoleAuthStatus.ps1
         . .\PiHoleShell\Public\Authentication\Request-PiHoleAuth.ps1
         . .\PiHoleShell\Private\Misc.ps1
+        . .\PiHoleShell\Private\Session.ps1
 
         $server = [uri]'http://pihole.local'
     }

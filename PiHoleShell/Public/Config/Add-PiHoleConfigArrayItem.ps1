@@ -14,9 +14,10 @@ searching for "app_sudo" and setting webserver.api.app_sudo to true.
 
 .PARAMETER PiHoleServer
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
+Optional after Connect-PiHole, which remembers the server.
 
 .PARAMETER Password
-The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set, or after Connect-PiHole.
 
 .PARAMETER Element
 The array-type configuration setting to add to, as a slash-separated path (e.g.
@@ -43,8 +44,7 @@ Add-PiHoleConfigArrayItem -PiHoleServer "http://pihole.domain.com:8080" -Passwor
     [CmdletBinding(SupportsShouldProcess = $true, HelpUri = 'https://ftl.pi-hole.net/master/docs/#put-/config/-element-/-value-')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Element,

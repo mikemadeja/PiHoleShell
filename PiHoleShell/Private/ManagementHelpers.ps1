@@ -5,8 +5,7 @@ function Resolve-PiHoleGroupName {
     # name that doesn't exist. AllGroups is the caller's Get-PiHoleGroup result, so a function
     # resolving groups only fetches them once.
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         $AllGroups,
         $Name
     )

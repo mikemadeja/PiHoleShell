@@ -77,4 +77,24 @@ Describe 'PiHoleShell module' {
             }
         }
     }
+
+    It 'defaults -PiHoleServer to the Connect-PiHole server on every function that takes it, except Connect-PiHole' {
+        # After Connect-PiHole, -PiHoleServer can be left out, and the default fills it in early,
+        # so error and -WhatIf messages that mention it still name the server. Connect-PiHole
+        # itself needs one, and the internal helpers listed here are always given one explicitly.
+        $exempt = @('Connect-PiHole', 'Remove-PiHoleCurrentAuthSession', 'Request-PiHoleAuth', 'Get-PiHoleApiUri', 'Get-PiHoleConnectedSession')
+        $files = Get-ChildItem -Path $script:PublicPath, $script:PrivatePath -Filter '*.ps1' -Recurse
+        foreach ($file in $files) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+            $functions = $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+            foreach ($function in $functions) {
+                if ($function.Name -in $exempt) { continue }
+                $server = $function.Body.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'PiHoleServer' }
+                if (-not $server) { continue }
+
+                $server.DefaultValue.Extent.Text | Should -Be '(Get-PiHoleConnectedServer)' -Because "$($function.Name) in $($file.Name) should let -PiHoleServer be left out after Connect-PiHole"
+                $server.Attributes | Where-Object { $_.Extent.Text -match 'Mandatory\s*=\s*\$true' } | Should -BeNullOrEmpty -Because "$($function.Name) in $($file.Name) should not require -PiHoleServer"
+            }
+        }
+    }
 }

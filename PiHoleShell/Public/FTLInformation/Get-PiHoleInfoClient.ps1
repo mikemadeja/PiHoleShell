@@ -10,6 +10,7 @@ authentication.
 
 .PARAMETER PiHoleServer
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
+Optional after Connect-PiHole, which remembers the server.
 
 .PARAMETER IgnoreSsl
 Set to $true to skip SSL certificate validation
@@ -22,13 +23,16 @@ Get-PiHoleInfoClient -PiHoleServer "http://pihole.domain.com:8080"
     #>
     [CmdletBinding(HelpUri = 'https://ftl.pi-hole.net/master/docs/#get-/info/client')]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [bool]$IgnoreSsl = $false,
         [bool]$RawOutput = $false
     )
 
     try {
+        # No login needed here, but a Connect-PiHole -IgnoreSsl $true applies to this server too.
+        $Session = Get-PiHoleConnectedSession -PiHoleServer $PiHoleServer
+        $IgnoreSsl = $IgnoreSsl -or ($Session -and $Session.IgnoreSsl)
+
         $Params = @{
             Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'info/client'
             Method               = "Get"

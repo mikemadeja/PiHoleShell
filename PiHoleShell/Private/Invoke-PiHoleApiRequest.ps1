@@ -1,9 +1,11 @@
 function Invoke-PiHoleApiRequest {
     #INTERNAL FUNCTION
     #
-    # Logs in, calls one API endpoint and always logs out again - the request/session boilerplate
-    # every public function otherwise repeats. Errors are left to propagate, so callers keep their
-    # own catch block (and its ConvertTo-PiHoleFriendlyErrorMessage call) unchanged.
+    # Calls one API endpoint. After Connect-PiHole, and unless the caller passes its own
+    # -Password or a different server, it reuses that session (see Invoke-PiHoleSessionRequest).
+    # Otherwise it logs in, calls the endpoint and always logs out again, the older way. Errors
+    # are left to propagate, so callers keep their own catch block (and its
+    # ConvertTo-PiHoleFriendlyErrorMessage call) unchanged.
     #
     # Body is passed through as-is: callers serialize JSON bodies themselves (array bodies need
     # ConvertTo-Json -InputObject or a leading comma to survive), and a hashtable Body on a Get
@@ -11,8 +13,7 @@ function Invoke-PiHoleApiRequest {
     # through the same way, and a Form request gets no ContentType so the multipart one is used.
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Endpoint,
@@ -23,32 +24,43 @@ function Invoke-PiHoleApiRequest {
         [bool]$IgnoreSsl = $false
     )
 
+    # Built first, so a missing server is reported before anything else.
+    $Uri = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint $Endpoint
+
+    # Every public function passes its -Password on, empty when it was left out, so an explicit
+    # password is told apart by its value, not by whether it was bound.
+    $Session = if ([string]::IsNullOrWhiteSpace($Password)) { Get-PiHoleConnectedSession -PiHoleServer $PiHoleServer }
+
+    $Params = @{
+        Uri                  = $Uri
+        Method               = $Method
+        SkipCertificateCheck = $IgnoreSsl -or ($Session -and $Session.IgnoreSsl)
+    }
+    if ($PSBoundParameters.ContainsKey('Form')) {
+        $Params.Form = $Form
+    }
+    else {
+        $Params.ContentType = "application/json"
+    }
+    if ($PSBoundParameters.ContainsKey('Body')) {
+        $Params.Body = $Body
+    }
+    if ($OutFile) {
+        $Params.OutFile = $OutFile
+    }
+
+    if ($Session) {
+        return Invoke-PiHoleSessionRequest -Session $Session -Params $Params
+    }
+
+    # The older way, one login per command: planned for deprecation in a later version.
     try {
         # -ErrorAction Stop so a failed login (wrong password, server unreachable) ends here with
         # its one error, instead of also sending the request without a session and reporting a
         # second, less useful 401.
         $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
 
-        $Params = @{
-            Headers              = @{sid = $($Sid) }
-            Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint $Endpoint
-            Method               = $Method
-            SkipCertificateCheck = $IgnoreSsl
-        }
-
-        if ($PSBoundParameters.ContainsKey('Form')) {
-            $Params.Form = $Form
-        }
-        else {
-            $Params.ContentType = "application/json"
-        }
-        if ($PSBoundParameters.ContainsKey('Body')) {
-            $Params.Body = $Body
-        }
-        if ($OutFile) {
-            $Params.OutFile = $OutFile
-        }
-
+        $Params.Headers = @{sid = $($Sid) }
         Invoke-RestMethod @Params -ErrorAction Stop
     }
 

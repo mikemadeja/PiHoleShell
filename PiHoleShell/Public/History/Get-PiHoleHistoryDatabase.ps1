@@ -11,9 +11,10 @@ categories (e.g. a busy database, or an unknown query status).
 
 .PARAMETER PiHoleServer
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
+Optional after Connect-PiHole, which remembers the server.
 
 .PARAMETER Password
-The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set.
+The API Password you generated from your PiHole server. Optional if $env:PIHOLESHELL_PASSWORD is set, or after Connect-PiHole.
 
 .PARAMETER From
 Local date/time from when the data should be requested. Defaults to 8 hours ago.
@@ -36,8 +37,7 @@ Get-PiHoleHistoryDatabase -PiHoleServer "http://pihole.domain.com:8080" -Passwor
     [CmdletBinding(HelpUri = 'https://ftl.pi-hole.net/master/docs/#get-/history/database')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [datetime]$From = (Get-Date).AddHours(-8),
         [datetime]$Until = (Get-Date),

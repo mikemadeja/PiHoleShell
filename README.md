@@ -61,32 +61,47 @@ Keep this password secret — anyone with it has full API access to your Pi-hole
 
 ## Quick Start
 
+Connect once, then run commands without repeating the server or password:
+
 ```powershell
-$PiHoleServer = "https://pihole.example.com:8489"
-$Password = "<your-app-password>"
+Connect-PiHole -PiHoleServer "https://pihole.example.com:8489" -Password "<your-app-password>" -IgnoreSsl $true
 
 # Check whether blocking is currently enabled
-Get-PiHoleDnsBlockingStatus -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl:$true
+Get-PiHoleDnsBlockingStatus
 
 # Disable blocking for 5 minutes, then it re-enables automatically
-Set-PiHoleDnsBlocking -PiHoleServer $PiHoleServer -Password $Password -Blocking False -TimeInSeconds 300 -IgnoreSsl:$true
+Set-PiHoleDnsBlocking -Blocking False -TimeInSeconds 300
+
+Disconnect-PiHole
 ```
+
+`Connect-PiHole` logs in once and every command reuses that session, so a script makes one login instead of one per command. If the session expires (after 30 minutes without use, by default) or Pi-hole ends it, the next command logs in again on its own and carries on. For that, the password is kept in memory as a `SecureString`, never on disk. Pass `-NoAutoReconnect` to keep no password; an expired session then asks you to run `Connect-PiHole` again. Pi-hole allows a limited number of sessions at once (16 by default), so end scripts with `Disconnect-PiHole`.
 
 Every function accepts the same core parameters:
 
 | Parameter | Description |
 |---|---|
-| `-PiHoleServer` | Base URL of your Pi-hole, e.g. `https://pihole.example.com:8489` |
-| `-Password` | The app password from [Getting an API Password](#getting-an-api-password). Optional if `$env:PIHOLESHELL_PASSWORD` is set |
-| `-IgnoreSsl` | Skip TLS certificate validation (useful for self-signed certs) |
+| `-PiHoleServer` | Base URL of your Pi-hole, e.g. `https://pihole.example.com:8489`. Optional after `Connect-PiHole` |
+| `-Password` | The app password from [Getting an API Password](#getting-an-api-password). Optional after `Connect-PiHole`, or if `$env:PIHOLESHELL_PASSWORD` is set |
+| `-IgnoreSsl` | Skip TLS certificate validation (useful for self-signed certs). Set once on `Connect-PiHole` to apply it to every command |
 | `-RawOutput` | Return the unmodified API response instead of a formatted object |
 
-To keep the password out of your commands and scripts, set it once in the `PIHOLESHELL_PASSWORD` environment variable and leave out `-Password`. A `-Password` you pass always takes priority over the variable.
+To keep the password out of your commands and scripts, set it once in the `PIHOLESHELL_PASSWORD` environment variable and leave out `-Password`. A `-Password` you pass always takes priority over the variable. With `Connect-PiHole`, the variable is read again whenever it logs in again, instead of being copied.
 
 ```powershell
 $env:PIHOLESHELL_PASSWORD = "<your-app-password>"
-Get-PiHoleDnsBlockingStatus -PiHoleServer $PiHoleServer -IgnoreSsl:$true
+Connect-PiHole -PiHoleServer "https://pihole.example.com:8489" -IgnoreSsl $true
 ```
+
+### Without Connect-PiHole
+
+You can still pass `-PiHoleServer` and `-Password` to each command, and each one then logs in and out on its own. This also applies to a command given its own `-Password` or a different server while connected, and to jobs and `ForEach-Object -Parallel`, which don't see the session.
+
+```powershell
+Get-PiHoleDnsBlockingStatus -PiHoleServer "https://pihole.example.com:8489" -Password "<your-app-password>" -IgnoreSsl $true
+```
+
+> **Planned deprecation:** logging in on every command is planned for deprecation in a later version, in favor of `Connect-PiHole`. It works unchanged for now.
 
 ## Command Reference
 
@@ -216,6 +231,8 @@ Session handling is automatic for every command above, but these are available f
 
 | Function | Description |
 |---|---|
+| `Connect-PiHole` | Log in to a Pi-hole once and reuse that session |
+| `Disconnect-PiHole` | Log out of the session Connect-PiHole opened |
 | `Get-PiHoleAuthApp` | Generate a new application password |
 | `Get-PiHoleAuthStatus` | Check if authentication is required |
 | `Get-PiHoleAuthTotp` | Suggest new TOTP credentials |
