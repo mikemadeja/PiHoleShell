@@ -127,11 +127,50 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
 
         It 'logs in and out on its own when a command is given its own -Password' {
             Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
-            Get-PiHoleInfoVersion -Password 'other-pw' -RawOutput $true | Out-Null
+            Get-PiHoleInfoVersion -Password 'other-pw' -RawOutput $true -WarningAction SilentlyContinue | Out-Null
 
             $script:LoginPasswords[-1] | Should -Be 'other-pw'
             $script:Calls[-1] | Should -Be 'Delete pihole.local/auth sid=sid-2'
             InModuleScope PiHoleShell { $script:PiHoleSession.Sid } | Should -Be 'sid-1'
+        }
+
+        It 'warns once per Connect-PiHole when a command is given -Password for the connected server' {
+            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            $output = @(1..3 | ForEach-Object { Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true 3>&1 })
+            $output += @(Get-PiHoleAuthStatus -Password 'pw' 3>&1)
+
+            $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            $warnings.Count | Should -Be 1
+            $warnings[0].Message | Should -BeLike '*-Password was given while connected to*Leave out -Password to use the session*'
+        }
+
+        It 'warns again after a new Connect-PiHole' {
+            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+            Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true -WarningAction SilentlyContinue | Out-Null
+            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+
+            $output = @(Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true 3>&1)
+
+            @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Count | Should -Be 1
+        }
+
+        It 'warns from Get-PiHoleAuthStatus -Password too' {
+            Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null
+
+            $output = @(Get-PiHoleAuthStatus -Password 'pw' 3>&1)
+
+            @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Count | Should -Be 1
+        }
+
+        It 'does not warn about -Password for <Name>' -TestCases @(
+            @{ Name = 'a different server while connected'; Connect = $true; Target = 'http://other.local' }
+            @{ Name = 'the same server when not connected'; Connect = $false; Target = 'http://pihole.local' }
+        ) {
+            if ($Connect) { Connect-PiHole -PiHoleServer $server -Password 'pw' | Out-Null }
+
+            $output = @(Get-PiHoleInfoVersion -PiHoleServer $Target -Password 'pw' -RawOutput $true 3>&1)
+
+            @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Count | Should -Be 0
         }
 
         It 'applies -IgnoreSsl from Connect-PiHole to every command' {
@@ -142,6 +181,18 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Times 2 -Exactly -Scope It -ParameterFilter {
                 $Method -eq 'Get' -and $SkipCertificateCheck
             }
+        }
+
+        It 'applies -IgnoreSsl from Connect-PiHole to a command with its own -Password too' {
+            Connect-PiHole -PiHoleServer $server -Password 'pw' -IgnoreSsl $true | Out-Null
+
+            Get-PiHoleInfoVersion -Password 'pw' -RawOutput $true -WarningAction SilentlyContinue | Out-Null
+            Get-PiHoleAuthStatus -Password 'pw' -WarningAction SilentlyContinue | Out-Null
+
+            # Connect-PiHole's login, then login, request and logout for each of the two commands:
+            # every one of the 7 skips the certificate check.
+            $script:Calls.Count | Should -Be 7
+            Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Times 7 -Exactly -Scope It -ParameterFilter { $SkipCertificateCheck }
         }
 
         It 'reports the session from Get-PiHoleAuthStatus, without another login' {

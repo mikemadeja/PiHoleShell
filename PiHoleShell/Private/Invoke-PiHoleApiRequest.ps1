@@ -29,12 +29,24 @@ function Invoke-PiHoleApiRequest {
 
     # Every public function passes its -Password on, empty when it was left out, so an explicit
     # password is told apart by its value, not by whether it was bound.
-    $Session = if ([string]::IsNullOrWhiteSpace($Password)) { Get-PiHoleConnectedSession -PiHoleServer $PiHoleServer }
+    $Connected = Get-PiHoleConnectedSession -PiHoleServer $PiHoleServer
+    $Session = $null
+    if ($Connected) {
+        # A Connect-PiHole -IgnoreSsl $true covers every request to that server, including one
+        # that logs in on its own below.
+        $IgnoreSsl = $IgnoreSsl -or $Connected.IgnoreSsl
+        if ([string]::IsNullOrWhiteSpace($Password)) {
+            $Session = $Connected
+        }
+        else {
+            Write-PiHolePasswordOverrideWarning -Session $Connected
+        }
+    }
 
     $Params = @{
         Uri                  = $Uri
         Method               = $Method
-        SkipCertificateCheck = $IgnoreSsl -or ($Session -and $Session.IgnoreSsl)
+        SkipCertificateCheck = $IgnoreSsl
     }
     if ($PSBoundParameters.ContainsKey('Form')) {
         $Params.Form = $Form

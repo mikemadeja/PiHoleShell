@@ -16,7 +16,9 @@ is read again when logging in again. Pass -NoAutoReconnect to keep no password a
 expired session then asks you to run Connect-PiHole again.
 
 A command that is given its own -Password, or a different -PiHoleServer, logs in and out on its
-own as before, without touching this session. Running Connect-PiHole again replaces the session.
+own as before, without touching this session. Giving -Password for the connected server shows a
+warning, once per Connect-PiHole, since it is easy to do by mistake. Running Connect-PiHole again
+replaces the session.
 
 Sessions are per PowerShell session: jobs and ForEach-Object -Parallel don't see it, so pass
 -PiHoleServer there.

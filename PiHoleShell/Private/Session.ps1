@@ -35,6 +35,25 @@ function Get-PiHoleConnectedSession {
     $script:PiHoleSession
 }
 
+function Write-PiHolePasswordOverrideWarning {
+    #INTERNAL FUNCTION
+    #
+    # Called when a command is given its own -Password for the server Connect-PiHole is connected
+    # to. The command then logs in on its own, which is easy to do by mistake (a script that
+    # connects but still passes -Password everywhere gets none of the benefit). Shown once per
+    # Connect-PiHole, so a loop or a command making several requests doesn't repeat it.
+    param (
+        [Parameter(Mandatory = $true)]
+        [hashtable]$Session
+    )
+
+    if ($Session.PasswordWarningShown) {
+        return
+    }
+    $Session.PasswordWarningShown = $true
+    Write-Warning -Message "-Password was given while connected to $($Session.PiHoleServer) with Connect-PiHole, so this command logs in on its own instead of using that session. Leave out -Password to use the session. This is shown once per Connect-PiHole."
+}
+
 function Test-PiHoleSameServer {
     #INTERNAL FUNCTION
     #

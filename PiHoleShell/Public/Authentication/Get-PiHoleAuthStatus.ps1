@@ -44,11 +44,20 @@ Get-PiHoleAuthStatus -PiHoleServer "http://pihole.domain.com:8080" -Password "yo
         # log in when a password is passed or the environment variable is set, like every other
         # function. Request-PiHoleAuth does the actual fallback. Only with neither is this the
         # anonymous "is a login required?" check.
-        $Session = if ([string]::IsNullOrWhiteSpace($Password)) { Get-PiHoleConnectedSession -PiHoleServer $PiHoleServer }
-        if ($Session) {
-            $IgnoreSsl = $IgnoreSsl -or $Session.IgnoreSsl
+        $Connected = Get-PiHoleConnectedSession -PiHoleServer $PiHoleServer
+        $Session = $null
+        if ($Connected) {
+            # A Connect-PiHole -IgnoreSsl $true covers every request to that server.
+            $IgnoreSsl = $IgnoreSsl -or $Connected.IgnoreSsl
+            if ([string]::IsNullOrWhiteSpace($Password)) {
+                $Session = $Connected
+            }
+            else {
+                Write-PiHolePasswordOverrideWarning -Session $Connected
+            }
         }
-        elseif ($PSBoundParameters.ContainsKey('Password') -or -not [string]::IsNullOrWhiteSpace($env:PIHOLESHELL_PASSWORD)) {
+        # With a session, the session request below sends its sid instead.
+        if (-not $Session -and ($PSBoundParameters.ContainsKey('Password') -or -not [string]::IsNullOrWhiteSpace($env:PIHOLESHELL_PASSWORD))) {
             # -ErrorAction Stop so a failed login ends here with its one error, instead of going on
             # to the anonymous check and also reporting Valid = false.
             $Sid = Request-PiHoleAuth -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop

@@ -95,7 +95,7 @@ Connect-PiHole -PiHoleServer "https://pihole.example.com:8489" -IgnoreSsl $true
 
 ### Without Connect-PiHole
 
-You can still pass `-PiHoleServer` and `-Password` to each command, and each one then logs in and out on its own. This also applies to a command given its own `-Password` or a different server while connected, and to jobs and `ForEach-Object -Parallel`, which don't see the session.
+You can still pass `-PiHoleServer` and `-Password` to each command, and each one then logs in and out on its own. This also applies to a command given its own `-Password` or a different server while connected, and to jobs and `ForEach-Object -Parallel`, which don't see the session. A `-Password` for the connected server shows a warning, once per `Connect-PiHole`, since leaving it in by mistake means every command still logs in on its own.
 
 ```powershell
 Get-PiHoleDnsBlockingStatus -PiHoleServer "https://pihole.example.com:8489" -Password "<your-app-password>" -IgnoreSsl $true
