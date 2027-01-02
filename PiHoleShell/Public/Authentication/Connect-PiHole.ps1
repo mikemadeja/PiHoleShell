@@ -74,9 +74,12 @@ Connect-PiHole -PiHoleServer "https://pihole.domain.com" -IgnoreSsl $true -NoAut
             Disconnect-PiHole
         }
 
-        # Kept as given, for logging in again when the session expires.
+        # A read-only copy, for logging in again when the session expires. A copy, so reconnecting
+        # still works after the caller clears or disposes its own SecureString.
         $StoredPassword = if (-not $NoAutoReconnect -and $PlainPassword) {
-            $Password
+            $Copy = $Password.Copy()
+            $Copy.MakeReadOnly()
+            $Copy
         }
 
         $script:PiHoleSession = @{

@@ -265,12 +265,33 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             )
         }
 
-        It 'keeps the password only as the SecureString it was given' {
+        It 'keeps the password only as a read-only SecureString copy' {
             Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
 
             $stored = InModuleScope PiHoleShell { $script:PiHoleSession.Password }
             $stored | Should -BeOfType [securestring]
-            [object]::ReferenceEquals($stored, $securePw) | Should -BeTrue
+            [object]::ReferenceEquals($stored, $securePw) | Should -BeFalse
+            $stored.IsReadOnly() | Should -BeTrue
+        }
+
+        It 'still logs in again after the caller clears its SecureString' {
+            $callerPw = ConvertTo-SecureString -String 'pw' -AsPlainText -Force
+            Connect-PiHole -PiHoleServer $server -Password $callerPw | Out-Null
+            $callerPw.Clear()
+            $script:ValidSids.Clear()
+
+            Get-PiHoleInfoVersion -RawOutput $true -ErrorAction Stop | Should -Not -BeNullOrEmpty
+            $script:LoginPasswords | Should -Be @('pw', 'pw')
+        }
+
+        It 'still logs in again after the caller disposes its SecureString' {
+            $callerPw = ConvertTo-SecureString -String 'pw' -AsPlainText -Force
+            Connect-PiHole -PiHoleServer $server -Password $callerPw | Out-Null
+            $callerPw.Dispose()
+            $script:ValidSids.Clear()
+
+            Get-PiHoleInfoVersion -RawOutput $true -ErrorAction Stop | Should -Not -BeNullOrEmpty
+            $script:LoginPasswords | Should -Be @('pw', 'pw')
         }
 
         It 'reads $env:PIHOLESHELL_PASSWORD again instead of keeping a copy' {
