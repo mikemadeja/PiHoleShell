@@ -9,6 +9,9 @@ function Request-PiHoleAuth {
     )
 
     try {
+        # Built first, so a missing server is reported before a missing password.
+        $Uri = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'auth'
+
         # Every login comes through here, so this is the one place the environment variable
         # fallback lives. An explicit -Password always wins. A password of only spaces counts as
         # missing, so it gets the clear error below instead of a 401 from the server.
@@ -20,7 +23,7 @@ function Request-PiHoleAuth {
         }
 
         $Params = @{
-            Uri                  = Get-PiHoleApiUri -PiHoleServer $PiHoleServer -Endpoint 'auth'
+            Uri                  = $Uri
             Method               = "Post"
             ContentType          = "application/json"
             SkipCertificateCheck = $IgnoreSsl

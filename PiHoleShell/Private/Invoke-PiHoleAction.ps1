@@ -8,8 +8,7 @@ function Invoke-PiHoleAction {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "", Justification = "Every caller checks ShouldProcess before calling this")]
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Endpoint,

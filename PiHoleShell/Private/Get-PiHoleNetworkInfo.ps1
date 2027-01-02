@@ -7,8 +7,7 @@ function Get-PiHoleNetworkInfo {
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingPlainTextForPassword", "Password")]
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory = $true)]
-        [System.URI]$PiHoleServer,
+        [System.URI]$PiHoleServer = (Get-PiHoleConnectedServer),
         [string]$Password,
         [Parameter(Mandatory = $true)]
         [string]$Endpoint,
