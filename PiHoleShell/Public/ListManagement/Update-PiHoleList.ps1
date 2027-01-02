@@ -66,13 +66,13 @@ Update-PiHoleList -PiHoleServer "http://pihole.domain.com:8080" -Password "your-
             throw "To update $Address, you must specify the Comment, Group, and/or Enabled parameter"
         }
 
-        $ExistingList = Get-PiHoleList -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -List $Address | Where-Object { $_.Type -eq $Type }
+        $ExistingList = Get-PiHoleList -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -List $Address -ErrorAction Stop | Where-Object { $_.Type -eq $Type }
 
         if (-not $ExistingList) {
             throw "Cannot find $Address of type $Type on $PiHoleServer! Please use Add-PiHoleList to create it"
         }
 
-        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
 
         $GroupNamesToResolve = if ($PSBoundParameters.ContainsKey('Group')) { $Group } else { $ExistingList.Groups }
 

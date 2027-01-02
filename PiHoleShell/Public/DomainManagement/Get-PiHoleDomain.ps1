@@ -57,7 +57,7 @@ Get-PiHoleDomain -PiHoleServer "http://pihole.domain.com:8080" -Password "your-a
             throw "-Type and -Kind must both be specified when -Domain is specified"
         }
 
-        $Groups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        $Groups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
 
         $Endpoint = 'domains'
         if ($Type) {

@@ -52,13 +52,13 @@ New-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "your-a
             return
         }
 
-        $FindMatchingClient = Get-PiHoleClient -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Client $Client
+        $FindMatchingClient = Get-PiHoleClient -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Client $Client -ErrorAction Stop
 
         if ($FindMatchingClient) {
             throw "Client $Client already exists on $PiHoleServer! Please use Update-PiHoleClient to update it"
         }
 
-        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
         $ResolvedGroups = Resolve-PiHoleGroupName -PiHoleServer $PiHoleServer -AllGroups $AllGroups -Name $Group
         $AllGroupsNames = $ResolvedGroups.Names
         $AllGroupsIds = $ResolvedGroups.Ids

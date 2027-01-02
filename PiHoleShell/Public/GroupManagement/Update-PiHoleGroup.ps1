@@ -52,7 +52,7 @@ Update-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your
             return
         }
 
-        $GetGroupName = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -GroupName $GroupName
+        $GetGroupName = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -GroupName $GroupName -ErrorAction Stop -WarningAction SilentlyContinue
 
         if (-not $GetGroupName) {
             throw "Cannot find $GroupName on $PiHoleServer! Please use Get-PiHoleGroup to list all groups"

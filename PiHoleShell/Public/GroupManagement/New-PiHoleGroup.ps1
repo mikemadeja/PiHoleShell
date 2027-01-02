@@ -50,7 +50,7 @@ New-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your-ap
             return
         }
 
-        $GetGroupName = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -GroupName $GroupName
+        $GetGroupName = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -GroupName $GroupName -ErrorAction Stop -WarningAction SilentlyContinue
 
         if ($GetGroupName) {
             Write-Warning -Message "Group $GroupName already exists"

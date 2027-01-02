@@ -57,13 +57,13 @@ Update-PiHoleClient -PiHoleServer "http://pihole.domain.com:8080" -Password "you
             throw "To update $Client, you must specify the Comment and/or Group parameter"
         }
 
-        $ExistingClient = Get-PiHoleClient -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Client $Client
+        $ExistingClient = Get-PiHoleClient -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Client $Client -ErrorAction Stop
 
         if (-not $ExistingClient) {
             throw "Cannot find $Client on $PiHoleServer! Please use New-PiHoleClient to create it"
         }
 
-        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
 
         $GroupNamesToResolve = if ($PSBoundParameters.ContainsKey('Group')) { $Group } else { $ExistingClient.Groups }
 

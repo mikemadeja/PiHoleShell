@@ -59,13 +59,13 @@ Add-PiHoleList -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app
             return
         }
 
-        $FindMatchingList = Get-PiHoleList -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl | Where-Object { $_.Address -eq $Address }
+        $FindMatchingList = Get-PiHoleList -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop | Where-Object { $_.Address -eq $Address }
 
         if ($FindMatchingList) {
             throw "List $Address already exists on $PiHoleServer! Please use Update-PiHoleList to update the list"
         }
 
-        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
         $ResolvedGroups = Resolve-PiHoleGroupName -PiHoleServer $PiHoleServer -AllGroups $AllGroups -Name $Group
         $AllGroupsNames = $ResolvedGroups.Names
         $AllGroupsIds = $ResolvedGroups.Ids
