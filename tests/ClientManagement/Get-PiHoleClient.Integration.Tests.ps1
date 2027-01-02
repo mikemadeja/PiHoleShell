@@ -19,28 +19,33 @@ Describe 'Get-PiHoleClient (Integration)' -Tag 'Integration' {
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
 
-            # Defensive cleanup in case a previous failed run left the test client behind
-            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue -WarningAction SilentlyContinue | Out-Null
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
 
-            New-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Comment 'Pester integration test client' | Out-Null
+            # Defensive cleanup in case a previous failed run left the test client behind
+            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue -WarningAction SilentlyContinue | Out-Null
+
+            New-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Comment 'Pester integration test client' | Out-Null
         }
     }
 
     AfterAll {
         if ($script:PiHoleServer) {
-            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
+            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
         }
+        # Last, after the cleanup above, which uses the session.
+        Disconnect-PiHole
     }
 
     It 'returns clients as formatted objects' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Select-Object -First 5 | Format-Table | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
     }
 
     It 'filters by Client' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient
+        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -48,14 +53,14 @@ Describe 'Get-PiHoleClient (Integration)' -Tag 'Integration' {
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

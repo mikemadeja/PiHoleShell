@@ -23,11 +23,18 @@ Describe 'Get-PiHoleAuthApp (Integration)' -Tag 'Integration' {
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
     }
 
+    AfterAll {
+        Disconnect-PiHole
+    }
+
     It 'generates a new app password and its hash' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
         $result | Should -Not -BeNullOrEmpty
         $result.Password | Should -Not -BeNullOrEmpty
@@ -35,28 +42,28 @@ Describe 'Get-PiHoleAuthApp (Integration)' -Tag 'Integration' {
     }
 
     It 'generates a different password each time' -Skip:(-not $script:ConfigAvailable) {
-        $first = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
-        $second = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $first = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
+        $second = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
         $second.Password | Should -Not -Be $first.Password
     }
 
     It 'leaves the current app password working' -Skip:(-not $script:ConfigAvailable) {
-        Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl | Out-Null
+        Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl | Out-Null
 
-        $status = Get-PiHoleAuthStatus -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $status = Get-PiHoleAuthStatus -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $status.Valid | Should -BeTrue
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
 
         $result.app.password | Should -Not -BeNullOrEmpty
         $result.app.hash | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleAuthApp -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

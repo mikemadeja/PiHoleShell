@@ -16,25 +16,32 @@ Describe 'Get-PiHoleInfoMessage (Integration)' -Tag 'Integration' {
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
+    }
+
+    AfterAll {
+        Disconnect-PiHole
     }
 
     # Diagnosis messages may legitimately be empty on a healthy server, so this only asserts
     # that the call succeeds, not that any messages exist.
     It 'returns diagnosis messages without error' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleInfoMessage -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleInfoMessage -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Format-Table | Out-String | Write-Host
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleInfoMessage -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleInfoMessage -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleInfoMessage -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleInfoMessage -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

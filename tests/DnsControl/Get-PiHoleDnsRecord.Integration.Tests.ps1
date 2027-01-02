@@ -23,17 +23,19 @@ Describe 'Get-PiHoleDnsRecord (Integration)' -Tag 'Integration' {
 
         Initialize-DnsRecordTest -Hosts "$script:AIPv4 $script:AHostname" -CnameRecords "$script:CnameHostname,$script:CnameTarget,$script:CnameTtl"
         if ($script:PiHoleServer) {
-            Add-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AIPv4 $script:AHostname" -Restart $false | Out-Null
-            Add-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/cnameRecords' -Value "$script:CnameHostname,$script:CnameTarget,$script:CnameTtl" -Restart $false | Out-Null
+            Add-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AIPv4 $script:AHostname" -Restart $false | Out-Null
+            Add-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/cnameRecords' -Value "$script:CnameHostname,$script:CnameTarget,$script:CnameTtl" -Restart $false | Out-Null
         }
     }
 
     AfterAll {
         Clear-DnsRecordTestData
+        # Last, after the cleanup above, which uses the session.
+        Disconnect-PiHole
     }
 
     It 'returns both the A and CNAME test records, correctly typed' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Where-Object { $_.Hostname -in @($script:AHostname, $script:CnameHostname) } | Format-Table | Out-String | Write-Host
 
         $aRecord = $result | Where-Object { $_.Hostname -eq $script:AHostname }
@@ -49,7 +51,7 @@ Describe 'Get-PiHoleDnsRecord (Integration)' -Tag 'Integration' {
     }
 
     It 'filters by -Type' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type CNAME
+        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type CNAME
 
         $result | Should -Not -BeNullOrEmpty
         ($result.Type | Select-Object -Unique) | Should -Be 'CNAME'
@@ -57,7 +59,7 @@ Describe 'Get-PiHoleDnsRecord (Integration)' -Tag 'Integration' {
     }
 
     It 'filters by -Hostname' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Hostname $script:AHostname
+        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Hostname $script:AHostname
 
         $result | Should -Not -BeNullOrEmpty
         @($result).Count | Should -Be 1
@@ -65,7 +67,7 @@ Describe 'Get-PiHoleDnsRecord (Integration)' -Tag 'Integration' {
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
 
         $result.PSObject.Properties.Name | Should -Contain 'Hosts'
         $result.PSObject.Properties.Name | Should -Contain 'CnameRecords'
@@ -73,22 +75,22 @@ Describe 'Get-PiHoleDnsRecord (Integration)' -Tag 'Integration' {
     }
 
     It 'can be piped directly into Remove-PiHoleDnsRecord' -Skip:(-not $script:ConfigAvailable) {
-        $removed = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Hostname $script:AHostname |
-            Remove-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Restart $false -Confirm:$false
+        $removed = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Hostname $script:AHostname |
+            Remove-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Restart $false -Confirm:$false
         $removed | Format-List | Out-String | Write-Host
 
         $removed | Should -Not -BeNullOrEmpty
         $removed.Status | Should -Be 'Removed'
 
-        $hosts = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.Hosts
+        $hosts = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.Hosts
         $hosts | Should -Not -Contain "$script:AIPv4 $script:AHostname"
 
         # Recreate it so AfterAll's cleanup (and other tests, if re-run) have a consistent state
-        Add-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AIPv4 $script:AHostname" -Restart $false | Out-Null
+        Add-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AIPv4 $script:AHostname" -Restart $false | Out-Null
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

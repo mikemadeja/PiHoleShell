@@ -405,9 +405,21 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -ParameterFilter { $Method -eq 'Delete' } -MockWith { throw 'Connection refused' }
 
-            Disconnect-PiHole -WarningAction SilentlyContinue
+            $output = @(Disconnect-PiHole 3>&1)
 
             InModuleScope PiHoleShell { $script:PiHoleSession } | Should -BeNullOrEmpty
+            @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Count | Should -Be 1 -Because 'a real failure to log out is still worth a warning'
+        }
+
+        It 'does not warn when Pi-hole has already ended the session' {
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
+            $script:ValidSids.Clear()
+            Mock -CommandName Invoke-RestMethod -ModuleName PiHoleShell -ParameterFilter { $Method -eq 'Delete' } -MockWith { throw (New-Http401) }
+
+            $output = @(Disconnect-PiHole 3>&1)
+
+            InModuleScope PiHoleShell { $script:PiHoleSession } | Should -BeNullOrEmpty
+            @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }) | Should -BeNullOrEmpty
         }
     }
 }

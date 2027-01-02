@@ -17,13 +17,20 @@ Describe 'Get-PiHoleQuery (Integration)' -Tag 'Integration' {
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
 
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
+
             # Generates some real query traffic so there's something in the log to return.
             & (Join-Path (Split-Path $PSScriptRoot -Parent) 'Initialize-PiHoleTestData.ps1') -DnsServer $PiHoleServer.Host
         }
     }
 
+    AfterAll {
+        Disconnect-PiHole
+    }
+
     It 'returns queries as formatted objects' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Length 10
+        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Length 10
         $result | Select-Object -First 5 | Format-Table Id, Time, Type, Domain, Status | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -33,7 +40,7 @@ Describe 'Get-PiHoleQuery (Integration)' -Tag 'Integration' {
     }
 
     It 'filters by domain' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Domain 'doubleclick.net'
+        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Domain 'doubleclick.net'
         $result | Format-Table Id, Time, Domain, Status | Out-String | Write-Host
 
         # Domain filtering only has something to assert on if a matching query happened to be
@@ -45,7 +52,7 @@ Describe 'Get-PiHoleQuery (Integration)' -Tag 'Integration' {
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
         $result | Select-Object cursor, recordsTotal, recordsFiltered | Format-List | Out-String | Write-Host
 
         $result.queries | Should -Not -BeNullOrEmpty
@@ -53,7 +60,7 @@ Describe 'Get-PiHoleQuery (Integration)' -Tag 'Integration' {
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleQuery -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

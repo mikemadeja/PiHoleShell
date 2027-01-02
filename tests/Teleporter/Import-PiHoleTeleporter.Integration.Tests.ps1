@@ -24,6 +24,9 @@ Describe 'Import-PiHoleTeleporter (Integration)' -Tag 'Integration' {
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
 
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
+
             $script:TestFolder = Join-Path ([System.IO.Path]::GetTempPath()) 'PiHoleShellPesterTeleporterImport'
             if (Test-Path $script:TestFolder) {
                 Remove-Item -Path $script:TestFolder -Recurse -Force
@@ -33,7 +36,7 @@ Describe 'Import-PiHoleTeleporter (Integration)' -Tag 'Integration' {
             # -ErrorAction Stop so a real failure here fails BeforeAll loudly instead of leaving
             # $script:BackupFilePath silently $null (Get-PiHoleTeleporterDownload traps its own
             # errors internally and just writes a non-terminating error otherwise).
-            $backup = Get-PiHoleTeleporterDownload -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -FolderPath $script:TestFolder -FileName 'import-fixture' -ErrorAction Stop
+            $backup = Get-PiHoleTeleporterDownload -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -FolderPath $script:TestFolder -FileName 'import-fixture' -ErrorAction Stop
             $script:BackupFilePath = $backup.FilePath
         }
     }
@@ -42,10 +45,12 @@ Describe 'Import-PiHoleTeleporter (Integration)' -Tag 'Integration' {
         if ($script:TestFolder -and (Test-Path $script:TestFolder)) {
             Remove-Item -Path $script:TestFolder -Recurse -Force
         }
+        # Last, after the cleanup above, which uses the session.
+        Disconnect-PiHole
     }
 
     It 'imports a selected item from a real backup and returns a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $script:BackupFilePath -Group -Confirm:$false
+        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $script:BackupFilePath -Group -Confirm:$false
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -57,11 +62,11 @@ Describe 'Import-PiHoleTeleporter (Integration)' -Tag 'Integration' {
     }
 
     It 'does not import anything when -WhatIf is set' -Skip:(-not $script:ConfigAvailable) {
-        { Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $script:BackupFilePath -Group -WhatIf } | Should -Not -Throw
+        { Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $script:BackupFilePath -Group -WhatIf } | Should -Not -Throw
     }
 
     It 'errors when the file does not exist' -Skip:(-not $script:ConfigAvailable) {
-        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath (Join-Path $script:TestFolder 'does-not-exist.zip') -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath (Join-Path $script:TestFolder 'does-not-exist.zip') -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }
@@ -70,13 +75,13 @@ Describe 'Import-PiHoleTeleporter (Integration)' -Tag 'Integration' {
         $badFile = Join-Path $script:TestFolder 'not-a-zip.zip'
         'this is not a zip file' | Set-Content -Path $badFile
 
-        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $badFile -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $badFile -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $script:BackupFilePath -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Import-PiHoleTeleporter -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -FilePath $script:BackupFilePath -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

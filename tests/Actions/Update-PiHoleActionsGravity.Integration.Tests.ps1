@@ -23,11 +23,18 @@ Describe 'Update-PiHoleActionsGravity (Integration)' -Tag 'Integration' {
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
     }
 
+    AfterAll {
+        Disconnect-PiHole
+    }
+
     It 'runs a gravity update and returns a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Confirm:$false
+        $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Confirm:$false
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -35,7 +42,7 @@ Describe 'Update-PiHoleActionsGravity (Integration)' -Tag 'Integration' {
     }
 
     It 'runs a gravity update and returns the raw API response' -Skip:(-not $script:ConfigAvailable) {
-        $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true -Confirm:$false
+        $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true -Confirm:$false
         Write-Host "RawOutput: [$result]"
 
         $result | Should -Not -BeNullOrEmpty
@@ -52,7 +59,7 @@ Describe 'Update-PiHoleActionsGravity (Integration)' -Tag 'Integration' {
         }
         try {
             Start-Sleep -Seconds 2
-            $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
+            $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
             Write-Host "Error: [$($errOut[-1])]"
 
             $result | Should -BeNullOrEmpty
@@ -66,7 +73,7 @@ Describe 'Update-PiHoleActionsGravity (Integration)' -Tag 'Integration' {
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Update-PiHoleActionsGravity -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
         Write-Host "Error ($($errOut.Count) entries, showing last): [$($errOut[-1])]"
 
         $errOut | Should -Not -BeNullOrEmpty

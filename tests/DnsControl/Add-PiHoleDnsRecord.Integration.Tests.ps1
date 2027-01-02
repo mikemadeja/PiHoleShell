@@ -30,67 +30,69 @@ Describe 'Add-PiHoleDnsRecord (Integration)' -Tag 'Integration' {
 
     AfterAll {
         Clear-DnsRecordTestData
+        # Last, after the cleanup above, which uses the session.
+        Disconnect-PiHole
     }
 
     It 'adds an A record and returns a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -IPv4Address $script:AIPv4 -Restart $false
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -IPv4Address $script:AIPv4 -Restart $false
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
         $result.Status | Should -Be 'Added'
 
-        $hosts = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.Hosts
+        $hosts = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.Hosts
         $hosts | Should -Contain "$script:AIPv4 $script:AHostname"
 
-        Remove-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AIPv4 $script:AHostname" -Restart $false -Confirm:$false | Out-Null
+        Remove-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AIPv4 $script:AHostname" -Restart $false -Confirm:$false | Out-Null
     }
 
     It 'adds an AAAA record and returns a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type AAAA -Hostname $script:AaaaHostname -IPv6Address $script:AaaaIPv6 -Restart $false
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type AAAA -Hostname $script:AaaaHostname -IPv6Address $script:AaaaIPv6 -Restart $false
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
         $result.Status | Should -Be 'Added'
 
-        $hosts = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.Hosts
+        $hosts = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.Hosts
         $hosts | Should -Contain "$script:AaaaIPv6 $script:AaaaHostname"
 
-        Remove-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AaaaIPv6 $script:AaaaHostname" -Restart $false -Confirm:$false | Out-Null
+        Remove-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/hosts' -Value "$script:AaaaIPv6 $script:AaaaHostname" -Restart $false -Confirm:$false | Out-Null
     }
 
     It 'adds a CNAME record with a TTL and returns a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type CNAME -Hostname $script:CnameHostname -Target $script:CnameTarget -Ttl $script:CnameTtl -Restart $false
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type CNAME -Hostname $script:CnameHostname -Target $script:CnameTarget -Ttl $script:CnameTtl -Restart $false
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
         $result.Status | Should -Be 'Added'
 
-        $cnames = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.CnameRecords
+        $cnames = (Get-PiHoleConfig -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl).Dns.CnameRecords
         $cnames | Should -Contain "$script:CnameHostname,$script:CnameTarget,$script:CnameTtl"
 
-        Remove-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/cnameRecords' -Value "$script:CnameHostname,$script:CnameTarget,$script:CnameTtl" -Restart $false -Confirm:$false | Out-Null
+        Remove-PiHoleConfigArrayItem -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Element 'dns/cnameRecords' -Value "$script:CnameHostname,$script:CnameTarget,$script:CnameTtl" -Restart $false -Confirm:$false | Out-Null
     }
 
     It 'errors when -IPv4Address is missing for -Type A' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when -IPv4Address is not a valid IPv4 address' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -IPv4Address '2001:db8::1' -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -IPv4Address '2001:db8::1' -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when -Target is missing for -Type CNAME' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Type CNAME -Hostname $script:CnameHostname -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Type CNAME -Hostname $script:CnameHostname -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -IPv4Address $script:AIPv4 -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Add-PiHoleDnsRecord -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -Type A -Hostname $script:AHostname -IPv4Address $script:AIPv4 -Restart $false -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

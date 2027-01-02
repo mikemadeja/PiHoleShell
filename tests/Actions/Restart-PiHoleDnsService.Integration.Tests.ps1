@@ -23,6 +23,9 @@ Describe 'Restart-PiHoleDnsService (Integration)' -Tag 'Integration' {
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
 
         # A restart takes pihole-FTL, and with it the API, down for a few seconds. The restart
@@ -68,11 +71,13 @@ Describe 'Restart-PiHoleDnsService (Integration)' -Tag 'Integration' {
     AfterAll {
         # Later test files (e.g. Update-PiHoleActionsGravity, next alphabetically) need the API up.
         Wait-PiHoleApiRestart -Server $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
+        # Last, after the cleanup above, which uses the session.
+        Disconnect-PiHole
     }
 
     It 'restarts the DNS service and returns a formatted status' -Skip:(-not $script:ConfigAvailable) {
         $script:RestartPending = $true
-        $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -85,7 +90,7 @@ Describe 'Restart-PiHoleDnsService (Integration)' -Tag 'Integration' {
         Wait-PiHoleApiRestart -Server $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
         $script:RestartPending = $true
-        $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
         Write-Host "RawOutput: [$result]"
     }
 
@@ -94,7 +99,7 @@ Describe 'Restart-PiHoleDnsService (Integration)' -Tag 'Integration' {
         # for the wrong reason: a refused connection is an error too.
         Wait-PiHoleApiRestart -Server $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
-        $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Restart-PiHoleDnsService -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

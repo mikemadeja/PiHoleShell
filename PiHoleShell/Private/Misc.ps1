@@ -203,6 +203,12 @@ Remove-PiHoleCurrentAuthSession -PiHoleServer "http://pihole.domain.com:8080" -S
         # failure here (e.g. the server briefly unreachable right after a restart) must never
         # fail the caller. Write-Error would do exactly that under $ErrorActionPreference =
         # 'Stop', which Azure Pipelines' pwsh task sets by default.
+        if (Test-PiHoleUnauthorized -ErrorRecord $_) {
+            # Pi-hole no longer knows this session (it expired or was ended elsewhere), so it is
+            # already closed: nothing to warn about.
+            Write-Verbose -Message "Pi-hole session was already closed"
+            return
+        }
         Write-Warning -Message "Failed to close Pi-hole session: $($_.Exception.Message)"
     }
 }
