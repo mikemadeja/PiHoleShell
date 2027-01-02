@@ -19,47 +19,52 @@ Describe 'Remove-PiHoleClient (Integration)' -Tag 'Integration' {
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
 
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
+
             # Defensive cleanup in case a previous failed run left the test client behind
-            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue -WarningAction SilentlyContinue | Out-Null
+            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue -WarningAction SilentlyContinue | Out-Null
         }
     }
 
     AfterAll {
         if ($script:PiHoleServer) {
             # Defensive cleanup in case a test left the client behind
-            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
+            Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
         }
+        # Last, after the cleanup above, which uses the session.
+        Disconnect-PiHole
     }
 
     It 'removes an existing client and returns a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        New-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Comment 'Pester integration test client' | Out-Null
+        New-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Comment 'Pester integration test client' | Out-Null
 
-        $result = Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false
+        $result = Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
         $result.Client | Should -Be $script:TestClient
         $result.Status | Should -Be 'Removed'
 
-        $remaining = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient
+        $remaining = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient
         $remaining | Should -BeNullOrEmpty
     }
 
     It 'removes the client when RawOutput is set, even though the API returns no body' -Skip:(-not $script:ConfigAvailable) {
-        New-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient | Out-Null
+        New-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient | Out-Null
 
         # A successful delete is HTTP 204 No Content, so RawOutput is expected to be empty here -
         # the client actually being gone afterward is the real signal of success.
-        Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -RawOutput $true -Confirm:$false
+        Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -RawOutput $true -Confirm:$false
 
-        $remaining = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient
+        $remaining = Get-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient
         $remaining | Should -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        New-PiHoleClient -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient | Out-Null
+        New-PiHoleClient -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient | Out-Null
 
-        $result = Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Remove-PiHoleClient -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -Client $script:TestClient -Confirm:$false -ErrorVariable errOut -ErrorAction SilentlyContinue
         Write-Host "Error ($($errOut.Count) entries, showing last): [$($errOut[-1])]"
 
         $errOut | Should -Not -BeNullOrEmpty

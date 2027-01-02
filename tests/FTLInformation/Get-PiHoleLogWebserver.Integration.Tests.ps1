@@ -16,11 +16,18 @@ Describe 'Get-PiHoleLogWebserver (Integration)' -Tag 'Integration' {
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
     }
 
+    AfterAll {
+        Disconnect-PiHole
+    }
+
     It 'returns webserver log content as a formatted object' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Format-List | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -29,9 +36,9 @@ Describe 'Get-PiHoleLogWebserver (Integration)' -Tag 'Integration' {
     }
 
     It 'only returns lines added after NextID on a follow-up call' -Skip:(-not $script:ConfigAvailable) {
-        $first = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $first = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
-        $second = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -NextID $first.NextID
+        $second = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -NextID $first.NextID
         $second | Format-List | Out-String | Write-Host
 
         # No guarantee new webserver log lines were generated between the two calls, so this
@@ -40,7 +47,7 @@ Describe 'Get-PiHoleLogWebserver (Integration)' -Tag 'Integration' {
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
         $result | Format-List | Out-String | Write-Host
 
         $result.PSObject.Properties.Name | Should -Contain 'log'
@@ -48,7 +55,7 @@ Describe 'Get-PiHoleLogWebserver (Integration)' -Tag 'Integration' {
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleLogWebserver -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

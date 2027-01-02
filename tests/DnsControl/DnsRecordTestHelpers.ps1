@@ -22,6 +22,9 @@ function Initialize-DnsRecordTest {
     $script:PiHoleToken = $PiHoleToken
     $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
 
+    # One login for the whole test file. The caller's AfterAll disconnects.
+    Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
+
     Clear-DnsRecordTestData
 }
 
@@ -34,7 +37,6 @@ function Clear-DnsRecordTestData {
 
     $removeParams = @{
         PiHoleServer  = $script:PiHoleServer
-        Password      = $script:PiHoleToken
         IgnoreSsl     = $script:PiHoleIgnoreSsl
         Restart       = $false
         Confirm       = $false

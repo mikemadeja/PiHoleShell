@@ -16,11 +16,18 @@ Describe 'Get-PiHoleApiEndpoint (Integration)' -Tag 'Integration' {
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleToken = $PiHoleToken
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
     }
 
+    AfterAll {
+        Disconnect-PiHole
+    }
+
     It 'returns one object per method and URI' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
         $result | Select-Object -First 5 | Format-Table | Out-String | Write-Host
 
         $result | Should -Not -BeNullOrEmpty
@@ -29,19 +36,19 @@ Describe 'Get-PiHoleApiEndpoint (Integration)' -Tag 'Integration' {
     }
 
     It 'includes an endpoint this module is known to call' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl
+        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl
 
         $result | Where-Object { $_.Method -eq 'GET' -and $_.Uri -eq '/api/auth/app' } | Should -Not -BeNullOrEmpty
     }
 
     It 'returns the raw API response when RawOutput is set' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -Password $script:PiHoleToken -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
+        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -IgnoreSsl $script:PiHoleIgnoreSsl -RawOutput $true
 
         $result.endpoints.get | Should -Not -BeNullOrEmpty
     }
 
     It 'errors when given a bad password' -Skip:(-not $script:ConfigAvailable) {
-        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
+        $result = Get-PiHoleApiEndpoint -PiHoleServer $script:PiHoleServer -Password 'definitely-not-the-real-token' -WarningAction SilentlyContinue -IgnoreSsl $script:PiHoleIgnoreSsl -ErrorVariable errOut -ErrorAction SilentlyContinue
 
         $errOut | Should -Not -BeNullOrEmpty
     }

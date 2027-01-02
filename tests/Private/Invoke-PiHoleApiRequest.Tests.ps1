@@ -6,6 +6,7 @@ Describe 'Invoke-PiHoleApiRequest' {
         # tests see the actual order of login, request and logout.
         . .\PiHoleShell\Private\Invoke-PiHoleApiRequest.ps1
         . .\PiHoleShell\Private\Misc.ps1
+        . .\PiHoleShell\Private\Session.ps1
         . .\PiHoleShell\Public\Authentication\Request-PiHoleAuth.ps1
 
         $server = [uri]'http://pihole.local'

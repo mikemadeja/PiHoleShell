@@ -102,7 +102,15 @@ Describe 'Password source for <Name>' -ForEach $script:Commands {
     }
 
     It 'logs in with -Password when it is passed, over $env:PIHOLESHELL_PASSWORD' {
-        & $script:Invoke @{ Password = 'param-password' }
+        # Connect-PiHole takes a SecureString; every other command takes plain text.
+        $passwordType = (Get-Command -Name $Name -Module PiHoleShell).Parameters['Password'].ParameterType
+        $password = if ($passwordType -eq [securestring]) {
+            ConvertTo-SecureString -String 'param-password' -AsPlainText -Force
+        }
+        else {
+            'param-password'
+        }
+        & $script:Invoke @{ Password = $password }
 
         Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Scope It -ParameterFilter {
             $Method -eq 'Post' -and "$Uri" -like '*/api/auth' -and ($Body | ConvertFrom-Json).password -eq 'param-password'
@@ -110,5 +118,17 @@ Describe 'Password source for <Name>' -ForEach $script:Commands {
         Should -Invoke Invoke-RestMethod -ModuleName PiHoleShell -Scope It -Times 0 -Exactly -ParameterFilter {
             $Method -eq 'Post' -and "$Uri" -like '*/api/auth' -and ($Body | ConvertFrom-Json).password -ne 'param-password'
         } -Because "$Name should not log in with the environment variable when -Password is passed"
+    }
+
+    It 'takes -Password as plain text, as before (only Connect-PiHole takes a SecureString)' {
+        $type = (Get-Command -Name $Name -Module PiHoleShell).Parameters['Password'].ParameterType
+
+        if ($Name -eq 'Connect-PiHole') {
+            $type | Should -Be ([securestring])
+        }
+        else {
+            # [string], or untyped ([object]), which also accepts a plain string.
+            $type | Should -BeIn @([string], [object])
+        }
     }
 }

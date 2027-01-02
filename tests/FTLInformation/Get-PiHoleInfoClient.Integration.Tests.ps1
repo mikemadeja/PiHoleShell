@@ -15,7 +15,14 @@ Describe 'Get-PiHoleInfoClient (Integration)' -Tag 'Integration' {
             . $configPath
             $script:PiHoleServer = $PiHoleServer
             $script:PiHoleIgnoreSsl = $PiHoleIgnoreSsl
+
+            # One login for the whole file instead of one per command. Disconnected in AfterAll.
+            Connect-PiHole -PiHoleServer $PiHoleServer -Password (ConvertTo-SecureString -String $PiHoleToken -AsPlainText -Force) -IgnoreSsl $PiHoleIgnoreSsl | Out-Null
         }
+    }
+
+    AfterAll {
+        Disconnect-PiHole
     }
 
     It 'returns client info as a formatted object without needing a password' -Skip:(-not $script:ConfigAvailable) {

@@ -52,13 +52,17 @@ function Get-PiHoleApiUri {
     #
     # Builds the full URL for one API endpoint. Every request goes through here, so a server given
     # with a trailing slash ("http://pihole/") still gets "http://pihole/api/auth", not
-    # "http://pihole//api/auth".
+    # "http://pihole//api/auth". It is also where a missing server is reported: -PiHoleServer
+    # defaults to the Connect-PiHole server, so it is only empty when there is neither.
     param (
-        [Parameter(Mandatory = $true)]
         [System.URI]$PiHoleServer,
         [Parameter(Mandatory = $true)]
         [string]$Endpoint
     )
+
+    if (-not $PiHoleServer) {
+        throw "No Pi-hole server given. Pass -PiHoleServer, or run Connect-PiHole first."
+    }
 
     "$($PiHoleServer.OriginalString.TrimEnd('/'))/api/$($Endpoint.TrimStart('/'))"
 }
@@ -199,6 +203,12 @@ Remove-PiHoleCurrentAuthSession -PiHoleServer "http://pihole.domain.com:8080" -S
         # failure here (e.g. the server briefly unreachable right after a restart) must never
         # fail the caller. Write-Error would do exactly that under $ErrorActionPreference =
         # 'Stop', which Azure Pipelines' pwsh task sets by default.
+        if (Test-PiHoleUnauthorized -ErrorRecord $_) {
+            # Pi-hole no longer knows this session (it expired or was ended elsewhere), so it is
+            # already closed: nothing to warn about.
+            Write-Verbose -Message "Pi-hole session was already closed"
+            return
+        }
         Write-Warning -Message "Failed to close Pi-hole session: $($_.Exception.Message)"
     }
 }
