@@ -8,7 +8,9 @@ Checks whether your Pi-hole requires a login for the calling client. Some Pi-hol
 configurations skip authentication entirely for trusted local clients, in which case this
 reports a valid session without needing a password at all. Pass -Password, or set
 $env:PIHOLESHELL_PASSWORD, to instead check the status of a real login with that password.
-After Connect-PiHole, and without -Password, it reports the status of that session.
+After Connect-PiHole, and without -Password, it reports the status of that session as it is,
+without logging in again: an expired session shows Valid = False. Sid and Csrf are then left
+out of the output, since that session stays open; -RawOutput returns the response unchanged.
 
 .PARAMETER PiHoleServer
 The URL to the PiHole Server, for example "http://pihole.domain.com:8080", or "http://192.168.1.100"
@@ -73,18 +75,42 @@ Get-PiHoleAuthStatus -PiHoleServer "http://pihole.domain.com:8080" -Password "yo
             $Params.Headers = @{sid = $($Sid) }
         }
 
-        # The session request sets its own sid header, and logs in again if the session expired.
-        $Response = if ($Session) { Invoke-PiHoleSessionRequest -Session $Session -Params $Params } else { Invoke-RestMethod @Params }
+        if ($Session) {
+            # A status check reports the Connect-PiHole session as it is: it never logs in again.
+            # An expired session gets a 401 from Pi-hole, whose body says valid = false.
+            $Params.Headers = @{ sid = $Session.Sid }
+            try {
+                $Response = Invoke-RestMethod @Params -ErrorAction Stop
+            }
+            catch {
+                if (-not (Test-PiHoleUnauthorized -ErrorRecord $_)) {
+                    throw
+                }
+                $Response = $null
+                if ($_.ErrorDetails.Message) {
+                    $Response = $_.ErrorDetails.Message | ConvertFrom-Json -ErrorAction SilentlyContinue
+                }
+                if (-not $Response.session) {
+                    $Response = [PSCustomObject]@{ session = [PSCustomObject]@{ valid = $false; message = 'session expired' } }
+                }
+            }
+        }
+        else {
+            $Response = Invoke-RestMethod @Params
+        }
 
         if ($RawOutput) {
             Write-Output $Response
         }
         else {
+            # The Connect-PiHole session stays open after this, so its sid and CSRF token are left
+            # out: printed in a log they would let anyone use it. Other sids shown here belong to a
+            # login this function ends straight away in finally.
             $Object = [PSCustomObject]@{
                 Valid    = $Response.session.valid
                 Totp     = $Response.session.totp
-                Sid      = $Response.session.sid
-                Csrf     = $Response.session.csrf
+                Sid      = if ($Session) { $null } else { $Response.session.sid }
+                Csrf     = if ($Session) { $null } else { $Response.session.csrf }
                 Validity = $Response.session.validity
                 Message  = $Response.session.message
             }

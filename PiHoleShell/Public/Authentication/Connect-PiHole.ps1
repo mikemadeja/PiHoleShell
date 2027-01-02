@@ -20,6 +20,10 @@ own as before, without touching this session. Giving -Password for the connected
 warning, once per Connect-PiHole, since it is easy to do by mistake. Running Connect-PiHole again
 replaces the session.
 
+Changing the Pi-hole password or app password (for example with Set-PiHoleConfig and
+webserver.api.app_pwhash) ends every session, and logging in again with the kept password then
+fails. Run Connect-PiHole again with the new password.
+
 Sessions are per PowerShell session: jobs and ForEach-Object -Parallel don't see it, so pass
 -PiHoleServer there.
 

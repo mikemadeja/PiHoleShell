@@ -208,6 +208,16 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             )
         }
 
+        It 'leaves the open session''s Sid and Csrf out of Get-PiHoleAuthStatus output' {
+            Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
+
+            $status = Get-PiHoleAuthStatus
+
+            $status.Sid | Should -BeNullOrEmpty
+            $status.Csrf | Should -BeNullOrEmpty
+            ($status | Out-String) | Should -Not -BeLike '*sid-1*'
+        }
+
         It 'takes -Password only as a SecureString, refusing plain text' {
             { Connect-PiHole -PiHoleServer $server -Password 'pw' -ErrorAction Stop } | Should -Throw -ErrorId 'ParameterArgumentTransformationError,Connect-PiHole'
 
@@ -350,13 +360,28 @@ Describe 'Connect-PiHole and Disconnect-PiHole' {
             ($script:Calls | Where-Object { $_ -like 'Get *' }).Count | Should -Be 1
         }
 
-        It 'reports the new session from Get-PiHoleAuthStatus after logging in again' {
+        It 'reports an expired session from Get-PiHoleAuthStatus as Valid = False, without logging in again, <Name>' -TestCases @(
+            @{ Name = 'with AutoReconnect'; NoAutoReconnect = $false }
+            @{ Name = 'with -NoAutoReconnect'; NoAutoReconnect = $true }
+        ) {
+            Connect-PiHole -PiHoleServer $server -Password $securePw -NoAutoReconnect:$NoAutoReconnect | Out-Null
+            $script:ValidSids.Clear()
+
+            $status = Get-PiHoleAuthStatus -ErrorAction Stop
+
+            $status.Valid | Should -BeFalse
+            $script:LoginCount | Should -Be 1
+        }
+
+        It 'reports the new session from Get-PiHoleAuthStatus after another command logged in again' {
             Connect-PiHole -PiHoleServer $server -Password $securePw | Out-Null
             $script:ValidSids.Clear()
+            Get-PiHoleInfoVersion -RawOutput $true | Out-Null
 
             $status = Get-PiHoleAuthStatus
 
-            $status.Sid | Should -Be 'sid-2'
+            $status.Valid | Should -BeTrue
+            $script:Calls[-1] | Should -Be 'Get pihole.local/auth sid=sid-2'
         }
     }
 
