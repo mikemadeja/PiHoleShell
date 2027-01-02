@@ -39,7 +39,7 @@ Get-PiHoleList -PiHoleServer "http://pihole.domain.com:8080" -Password "your-app
         [bool]$RawOutput = $false
     )
     try {
-        $Groups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+        $Groups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
 
         $Response = Invoke-PiHoleApiRequest -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -Endpoint "lists/$List"
 

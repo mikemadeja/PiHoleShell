@@ -45,7 +45,7 @@ Remove-PiHoleGroup -PiHoleServer "http://pihole.domain.com:8080" -Password "your
             # The batch delete API silently succeeds even for a group name that doesn't exist,
             # rather than reporting it as an error - check every name exists first so this
             # function never falsely reports a nonexistent group as "Deleted".
-            $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl
+            $AllGroups = Get-PiHoleGroup -PiHoleServer $PiHoleServer -Password $Password -IgnoreSsl $IgnoreSsl -ErrorAction Stop
             foreach ($Name in $GroupName) {
                 if (-not ($AllGroups | Where-Object { $_.Name -eq $Name })) {
                     throw "Cannot find $Name on $PiHoleServer! Please use Get-PiHoleGroup to list all groups"
